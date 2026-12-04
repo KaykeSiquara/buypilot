@@ -70,6 +70,7 @@ defina `ANTHROPIC_API_KEY` e `BUYPILOT_SERVER_KEY=on` (veja `.env.example`).
 npm run typecheck
 npm run lint
 npm test
+npm run eval
 npm run build
 ```
 
@@ -78,6 +79,46 @@ sobre os orçamentos da demonstração, o pipeline (execução completa, etapas
 removidas, retomada, recusa, parada), a conferência dos números e o estado da
 página montado a partir do fluxo de eventos. A página da demonstração não tem
 violações no axe, nos temas claro e escuro, em 375 e 1440 px.
+
+## Avaliação (evals)
+
+A leitura dos orçamentos é a etapa com mais chance de errar, e tudo o que vem
+depois confia nela. Em [`evals/`](evals) há 83 orçamentos fictícios com a
+leitura que um comprador cuidadoso faria de cada um: os três da demonstração e
+80 gerados a partir de uma semente fixa, então o conjunto só muda quando o
+gerador muda. Estão em [`evals/cases.json`](evals/cases.json) para leitura.
+
+Os orçamentos gerados trazem as armadilhas dos reais: preço por caixa quando o
+pedido conta unidades, pacote de 500 g quando o pedido conta quilos, mensagem de
+WhatsApp sem quantidade, item que o fornecedor não tem, produto que ninguém
+pediu, CNPJ inválido ou ausente, frete grátis acima de "2 mil", validade em
+dias, orçamento vencido, prazo em dias sem dizer se são úteis.
+
+A correção é feita por código, não por outro modelo:
+
+| Medida | Como | Mínimo |
+| --- | --- | --- |
+| Acerto por campo | Preço, embalagem e quantidade de cada item pedido, itens corretamente ausentes, fornecedor, CNPJ, frete, pagamento, entrega, validade | ≥ 95% |
+| Alucinação | Parcela de orçamentos com algum valor cujo trecho citado não está no orçamento, ou não contém o valor; a mesma conferência que o app mostra na tela | ≤ 2% |
+| Cobertura de riscos | A análise real, rodada sobre a leitura, acha os riscos do gabarito: CNPJ inválido, item faltando, quantidade menor, atraso, validade vencida | ≥ 95% |
+| Precisão de riscos | e não aponta nada que o gabarito não tem | ≥ 90% |
+
+```sh
+npm run eval                    # gabarito contra ele mesmo: confere o conjunto e a correção, sem custo
+npm run eval -- --model live    # Claude Haiku 5.5, precisa de ANTHROPIC_API_KEY, é cobrado
+```
+
+O CI roda o primeiro a cada push, então um caso ou uma correção quebrada
+reprova o build. A execução ao vivo é um workflow manual (tem custo); ela
+reprova abaixo dos mínimos e grava a nota de cada caso, os tokens e a latência
+em `evals/results/<versão do prompt>.json`. Os testes também conferem que a
+correção pega os erros que deve pegar: preço da caixa lido como preço da
+unidade, produto não pedido ligado a um item faltando, CNPJ inválido corrigido
+em silêncio, trecho citado que não está no orçamento.
+
+| Prompt | Modelo | Campos | Alucinação | Cobertura de riscos | Precisão de riscos | Latência p50 |
+| --- | --- | --- | --- | --- | --- | --- |
+| extract-v1 | Claude Haiku 5.5 | ainda não rodado | | | | |
 
 ## Tecnologias
 
@@ -88,8 +129,8 @@ TypeScript estrito, Zod, o SDK TypeScript da Anthropic e o
 ## O que falta
 
 - Postgres com Drizzle, contas e envio dos próprios orçamentos (PDF e foto).
-- Um conjunto de avaliação com 60 a 100 orçamentos fictícios e gabarito,
-  rodando no CI.
+- A primeira execução ao vivo da avaliação, para preencher a tabela de
+  resultados.
 - Testes de ponta a ponta com Playwright e limite de uso na demonstração
   pública.
 

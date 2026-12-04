@@ -71,6 +71,7 @@ header and is not stored. To let a deploy use its own key instead, set
 npm run typecheck
 npm run lint
 npm test
+npm run eval
 npm run build
 ```
 
@@ -78,6 +79,47 @@ The tests cover CNPJ validation, evidence matching, the whole analysis on the
 demo quotes, the pipeline (full run, removed steps, resume, refusal, stop), the
 number tracing and the page state built from the event stream. The demo page
 has no axe violations in light and dark themes, at 375 and 1440 px.
+
+## Evals
+
+The extraction is the step most likely to go wrong, and everything after it
+trusts it. [`evals/`](evals) holds 83 fictional quotes with the reading a
+careful buyer would make of each: the three demo quotes and 80 generated from a
+fixed seed, so the set only changes when the generator does. They are in
+[`evals/cases.json`](evals/cases.json) to read.
+
+The generated quotes carry the traps found in real ones: prices per box when
+the request counts units, a 500 g pack when the request counts kilos, no
+quantity in a WhatsApp message, items the supplier does not have, a product
+nobody asked for, an invalid or missing CNPJ, free freight above "2 mil",
+validity given in days, an expired quote, delivery in days without saying
+which kind.
+
+Grading is code, not a model:
+
+| Measure | How | Pass |
+| --- | --- | --- |
+| Field accuracy | Price, pack size and quantity per requested item, items correctly absent, supplier, CNPJ, freight, payment, delivery, validity | ≥ 95% |
+| Hallucination | Share of quotes with a value whose cited words are not in the quote, or do not contain it; the same check the app shows on screen | ≤ 2% |
+| Risk recall | The real analysis run on the extraction finds the risks the answer key has: invalid CNPJ, missing item, short quantity, late delivery, expiry | ≥ 95% |
+| Risk precision | and flags nothing the answer key does not | ≥ 90% |
+
+```sh
+npm run eval                    # answer key against itself: checks the set and the grader, free
+npm run eval -- --model live    # Claude Haiku 5.5, needs ANTHROPIC_API_KEY, billed
+```
+
+CI runs the first on every push, so a broken case or grader fails the build.
+The live run is a manual workflow (it costs money); it fails below the
+thresholds and saves every case's grade, the tokens and the latency to
+`evals/results/<prompt version>.json`. The tests also check that the grader
+catches the mistakes it is meant to: a box price read as a unit price, a
+product not requested matched to a missing item, an invalid CNPJ quietly
+corrected, a cited passage that is not in the quote.
+
+| Prompt | Model | Fields | Hallucination | Risk recall | Risk precision | p50 latency |
+| --- | --- | --- | --- | --- | --- | --- |
+| extract-v1 | Claude Haiku 5.5 | not run yet | | | | |
 
 ## Stack
 
@@ -89,7 +131,7 @@ TypeScript strict, Zod, the Anthropic TypeScript SDK and
 
 - Postgres with Drizzle, accounts, and uploading your own quotes (PDF and
   photo).
-- An eval set of 60 to 100 fictional quotes with answers, run in CI.
+- A first live eval run, to fill in the results table above.
 - Playwright end-to-end tests and rate limiting for the public demo.
 
 ## Licence

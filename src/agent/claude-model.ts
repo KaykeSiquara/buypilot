@@ -41,8 +41,18 @@ Regras:
 - Não invente dados que não estão nos fatos.
 - Responda só com o texto da mensagem.`;
 
-export function claudeModel(apiKey: string): QuoteModel {
-  const client = new Anthropic({ apiKey, maxRetries: 2 });
+/** Bump when EXTRACT_SYSTEM or the extraction schema changes, so eval results stay comparable. */
+export const EXTRACT_PROMPT_VERSION = "extract-v1";
+
+export interface ClaudeModelOptions {
+  /** Retries on 429, 529 and network errors, with backoff. */
+  readonly maxRetries?: number;
+  /** Called with the usage of every extraction, for the evals. */
+  readonly onUsage?: (usage: Anthropic.Usage) => void;
+}
+
+export function claudeModel(apiKey: string, options: ClaudeModelOptions = {}): QuoteModel {
+  const client = new Anthropic({ apiKey, maxRetries: options.maxRetries ?? 2 });
 
   return {
     mode: "live",
@@ -66,6 +76,7 @@ export function claudeModel(apiKey: string): QuoteModel {
           { signal },
         ),
       );
+      options.onUsage?.(response.usage);
       if (response.stop_reason === "refusal") throw new RefusedError(`O modelo se recusou a ler ${source.label}.`);
       if (!response.parsed_output) throw new Error(`A leitura de ${source.label} não veio no formato esperado.`);
       return response.parsed_output;
