@@ -1,0 +1,231 @@
+/* Layout only. Components bring their own styles from S-System, in cascade
+   layers, so nothing here should restyle a component's insides. */
+
+.page {
+  max-width: 88rem;
+  margin: 0 auto;
+  padding: var(--ss-space-5) var(--ss-space-4) var(--ss-space-7);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ss-space-2) var(--ss-space-4);
+  margin-bottom: var(--ss-space-4);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--ss-font-size-2xl);
+  line-height: 1.2;
+}
+
+.request {
+  margin-bottom: var(--ss-space-5);
+  padding: var(--ss-space-4);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-surface);
+}
+
+.request h2 {
+  margin: 0 0 var(--ss-space-1);
+  font-size: var(--ss-font-size-lg);
+}
+
+.request ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ss-space-1) var(--ss-space-5);
+  margin: var(--ss-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
+  gap: var(--ss-space-5);
+  align-items: start;
+}
+
+.aside {
+  display: grid;
+  gap: var(--ss-space-4);
+  position: sticky;
+  top: var(--ss-space-4);
+  max-height: calc(100dvh - 2 * var(--ss-space-4));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: var(--ss-space-1);
+}
+
+.main {
+  display: grid;
+  gap: var(--ss-space-6);
+  min-width: 0;
+}
+
+/* Grid items default to min-width: auto and would grow to fit a tab bar or
+   a table instead of letting them scroll. */
+.main > *,
+.aside > * {
+  min-width: 0;
+}
+
+@media (max-width: 60rem) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aside {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ss-space-2);
+  margin: 0 0 var(--ss-space-3);
+  font-size: var(--ss-font-size-lg);
+}
+
+.subheading {
+  margin: var(--ss-space-4) 0 var(--ss-space-2);
+  font-size: var(--ss-font-size-md);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ss-space-2);
+}
+
+.hint,
+.muted {
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+}
+
+.hint {
+  margin: 0;
+}
+
+.settings summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.settings[open] summary {
+  margin-bottom: var(--ss-space-3);
+}
+
+.tools .heading {
+  font-size: var(--ss-font-size-md);
+}
+
+.toolList,
+.log,
+.plainList {
+  display: grid;
+  gap: var(--ss-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ss-space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.rowLabel {
+  font-weight: 600;
+}
+
+.total {
+  font-size: var(--ss-font-size-lg);
+}
+
+.mono {
+  font-family: var(--ss-font-family-mono);
+  font-size: var(--ss-font-size-sm);
+}
+
+.source {
+  padding-top: var(--ss-space-3);
+}
+
+.sourceMeta {
+  margin: 0 0 var(--ss-space-2);
+}
+
+.sourceText {
+  margin: 0;
+  padding: var(--ss-space-3);
+  overflow-x: auto;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-surface-sunken);
+  font-family: var(--ss-font-family-mono);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sourceText mark {
+  border-radius: var(--ss-radius-sm);
+  background: var(--ss-ai-subtle);
+  color: inherit;
+  /* Not only colour: an underline survives greyscale and high contrast. */
+  text-decoration: underline;
+  text-decoration-color: var(--ss-ai);
+  text-underline-offset: 0.2em;
+}
+
+.risks {
+  display: grid;
+  gap: var(--ss-space-3);
+}
+
+.card {
+  padding: var(--ss-space-4);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-surface);
+}
+
+.card p {
+  margin: var(--ss-space-2) 0 0;
+}
+
+.trace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ss-space-2);
+  margin: var(--ss-space-3) 0 0;
+  font-size: var(--ss-font-size-sm);
+}
+
+.approval {
+  display: grid;
+  gap: var(--ss-space-3);
+}
+
+.approval .heading {
+  margin-bottom: 0;
+}
+
+.log li {
+  font-size: var(--ss-font-size-sm);
+}
