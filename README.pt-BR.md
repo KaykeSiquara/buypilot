@@ -72,13 +72,22 @@ npm run lint
 npm test
 npm run eval
 npm run build
+npm run test:e2e   # depois do build; na primeira vez: npx playwright install chromium
 ```
 
-Os testes cobrem a validação de CNPJ, a busca dos trechos, a análise inteira
-sobre os orçamentos da demonstração, o pipeline (execução completa, etapas
-removidas, retomada, recusa, parada), a conferência dos números e o estado da
-página montado a partir do fluxo de eventos. A página da demonstração não tem
-violações no axe, nos temas claro e escuro, em 375 e 1440 px.
+Os testes de unidade cobrem a validação de CNPJ, a busca dos trechos, a análise
+inteira sobre os orçamentos da demonstração, o pipeline (execução completa,
+etapas removidas, retomada, recusa, parada), a conferência dos números, o
+estado da página montado a partir do fluxo de eventos e o limite de uso. Os
+testes com Playwright rodam a demonstração num navegador, sobre o build de
+produção, em 1440 px e num celular: execução completa aprovada com a mensagem
+editada, recusa que exige motivo, parar, tirar uma etapa do plano e retomar,
+nada de rolagem lateral e nenhuma violação no axe nos temas claro e escuro.
+
+A rota da análise aceita seis execuções por minuto por endereço
+(`BUYPILOT_RUNS_PER_MINUTE`). A contagem fica na memória, então num host
+serverless ela segura rajadas por instância, não uma cota global; um deploy que
+pague chamadas ao vivo deve guardá-la num armazenamento compartilhado.
 
 ## Avaliação (evals)
 
@@ -131,8 +140,6 @@ TypeScript estrito, Zod, o SDK TypeScript da Anthropic e o
 - Postgres com Drizzle, contas e envio dos próprios orçamentos (PDF e foto).
 - A primeira execução ao vivo da avaliação, para preencher a tabela de
   resultados.
-- Testes de ponta a ponta com Playwright e limite de uso na demonstração
-  pública.
 
 ## Licença
 

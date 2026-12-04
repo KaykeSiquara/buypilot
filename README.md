@@ -73,12 +73,21 @@ npm run lint
 npm test
 npm run eval
 npm run build
+npm run test:e2e   # after the build; first time: npx playwright install chromium
 ```
 
-The tests cover CNPJ validation, evidence matching, the whole analysis on the
-demo quotes, the pipeline (full run, removed steps, resume, refusal, stop), the
-number tracing and the page state built from the event stream. The demo page
-has no axe violations in light and dark themes, at 375 and 1440 px.
+The unit tests cover CNPJ validation, evidence matching, the whole analysis on
+the demo quotes, the pipeline (full run, removed steps, resume, refusal, stop),
+the number tracing, the page state built from the event stream and the rate
+limit. The Playwright tests run the demo in a browser on a production build,
+at 1440 px and on a phone: a full run approved with an edited message, a
+rejection that needs a reason, stopping, taking a step out of the plan and
+resuming, no sideways scroll, and no axe violations in light and dark themes.
+
+The analysis endpoint allows six runs a minute per address
+(`BUYPILOT_RUNS_PER_MINUTE`). The count is kept in memory, so on a serverless
+host it caps bursts per instance rather than a global quota; a deploy that pays
+for live calls should back it with a shared store.
 
 ## Evals
 
@@ -132,7 +141,6 @@ TypeScript strict, Zod, the Anthropic TypeScript SDK and
 - Postgres with Drizzle, accounts, and uploading your own quotes (PDF and
   photo).
 - A first live eval run, to fill in the results table above.
-- Playwright end-to-end tests and rate limiting for the public demo.
 
 ## Licence
 

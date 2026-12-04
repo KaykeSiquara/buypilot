@@ -9,6 +9,7 @@ import { demoModel } from "@/agent/demo-model";
 import { STEP_IDS } from "@/agent/events";
 import { runPipeline } from "@/agent/pipeline";
 import { DEMO_TODAY, demoRequest, demoSources } from "@/demo/data";
+import { clientKey, rateLimiter } from "@/server/rate-limit";
 
 const Body = z.object({
   mode: z.enum(["demo", "live"]).default("demo"),
@@ -16,7 +17,19 @@ const Body = z.object({
   known: z.record(z.string(), z.unknown()).optional(),
 });
 
+// A demo run takes about ten seconds; a person exploring the page stays well under this.
+const perMinute = Number(process.env.BUYPILOT_RUNS_PER_MINUTE) || 6;
+const limit = rateLimiter({ limit: perMinute, windowMs: 60_000 });
+
 export async function POST(request: Request) {
+  const allowed = limit(clientKey(request));
+  if (!allowed.ok) {
+    return Response.json(
+      { error: `Muitas análises seguidas. Tente de novo em ${allowed.retryAfter} s.` },
+      { status: 429, headers: { "retry-after": String(allowed.retryAfter) } },
+    );
+  }
+
   const parsed = Body.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) return Response.json({ error: "Pedido inválido." }, { status: 400 });
   const { mode, skip, known } = parsed.data;
