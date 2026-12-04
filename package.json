@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
-    "@kaykesiquara/s-system": "file:vendor/kaykesiquara-s-system-0.1.0.tgz",
+    "@kaykesiquara/s-system": "github:KaykeSiquara/s-system",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -35,9 +35,9 @@
     "vitest": "^3.2.7"
   },
   "allowScripts": {
-    "file:E:\\Projects\\s-buypilot\\vendor\\kaykesiquara-s-system-0.1.0.tgz": false,
     "github:KaykeSiquara/react-keyboard-primitives#f41f8c10fe72e4d5a90bc4cce15a3c7e0aa6f42d": true,
-    "esbuild@0.28.2": true
+    "esbuild@0.28.2": true,
+    "github:KaykeSiquara/s-system#a485d9ae201ff10791b203c6f1c5fddaca6b204e": true
   },
   "engines": {
     "node": ">=22"
