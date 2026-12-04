@@ -9,7 +9,7 @@ far from the others, a supplier who can't cover the quantity) and drafts the
 message to the supplier. Nothing is sent until a person approves it.
 
 The demo runs on fictional data and recorded model answers, so it works without
-an API key and costs nothing.
+an API key and costs nothing: **[s-buypilot.vercel.app/demo](https://s-buypilot.vercel.app/demo)**
 
 ## How the work is split
 

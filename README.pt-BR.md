@@ -9,7 +9,7 @@ preço muito longe dos outros, fornecedor que não cobre a quantidade) e rascunh
 a mensagem ao fornecedor. Nada é enviado sem a aprovação de uma pessoa.
 
 A demonstração usa dados fictícios e respostas gravadas do modelo: funciona sem
-chave de API e não gasta nada.
+chave de API e não gasta nada: **[s-buypilot.vercel.app/demo](https://s-buypilot.vercel.app/demo)**
 
 ## Quem faz o quê
 
