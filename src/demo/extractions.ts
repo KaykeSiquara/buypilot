@@ -1,5 +1,4 @@
-// What the extraction model returned for the demo quotes, recorded so the demo
-// runs without an API key. Every evidence string is copied from the quote text;
+// The reading of the demo quotes, written out so the demo runs with no model. Every evidence string is copied from the quote text;
 // a test checks that, and the analysis flags any that are not.
 
 import type { QuoteExtraction } from "@/domain/types";

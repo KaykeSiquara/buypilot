@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-// The demo replays recorded model answers at a realistic pace: a full run takes about ten seconds.
+// The demo replays prepared answers at a realistic pace: a full run takes about ten seconds.
 test.describe.configure({ timeout: 60_000 });
 
 const start = (page: Page) => page.getByRole("button", { name: "Iniciar análise" }).click();
@@ -71,6 +71,16 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   });
 }
+
+test("in local mode, says the model's size and waits for it before starting", async ({ page }) => {
+  // The model is 550 MB: these tests never fetch it.
+  await page.route("https://huggingface.co/**", (route) => route.abort());
+  await page.locator("summary", { hasText: "Modo:" }).click();
+  await page.getByRole("combobox", { name: "Modo" }).selectOption("local");
+  await expect(page.getByRole("button", { name: "Iniciar análise" })).toBeDisabled();
+  await expect(page.getByText("sem enviar nada a servidor", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Baixar o modelo (550 MB)" })).toBeVisible();
+});
 
 test("does not scroll sideways", async ({ page }) => {
   await start(page);

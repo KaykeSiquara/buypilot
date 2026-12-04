@@ -20,7 +20,8 @@ export const STEP_TITLES: Record<StepId, string> = {
   draft: "Rascunhar a mensagem ao fornecedor",
 };
 
-export type Mode = "demo" | "live";
+/** "local": a model running on this machine, in the browser. */
+export type Mode = "demo" | "local";
 export type StepState = "pending" | "running" | "done" | "failed" | "skipped" | "needs-approval";
 
 export interface DraftReply {

@@ -1,0 +1,42 @@
+name: Local model eval
+
+# The small model the page runs in the browser, here on the runner's CPU,
+# against all 83 graded quotes. About an hour; free on a public repository.
+# The report is on the run's summary page and in the eval-results artifact.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/agent/**"
+      - "src/domain/**"
+      - "evals/**"
+      - ".github/workflows/eval.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: local-eval
+  cancel-in-progress: true
+
+jobs:
+  local-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: node_modules/@huggingface/transformers/.cache
+          key: hf-qwen3.5-0.8b-text-q4
+      - run: npm run eval -- --model local --threads 4
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: evals/results/
+          if-no-files-found: ignore

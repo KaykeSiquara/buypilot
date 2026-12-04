@@ -92,7 +92,7 @@ describe("runPipeline", () => {
 describe("untracedValues", () => {
   const brief = briefFor(demoRequest, analyse(demoRequest, demoSources, new Map(Object.entries(demoExtractions)), DEMO_TODAY));
 
-  it("finds every money value of the recorded recommendation in the calculation", () => {
+  it("finds every money value of the prepared recommendation in the calculation", () => {
     expect(untracedValues(demoRecommendation, brief)).toEqual({ checked: 9, untraced: [] });
   });
 

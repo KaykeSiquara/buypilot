@@ -10,15 +10,18 @@ import {
   Select,
   StreamingResponse,
   TextArea,
-  TextInput,
   ToolCallCard,
   type AiState,
   type Decision,
   type PlanStep,
 } from "@kaykesiquara/s-system";
 import { useReducer, useRef, useState } from "react";
-import { OPTIONAL_STEPS, STEP_IDS, STEP_TITLES, type Mode, type StepId } from "@/agent/events";
-import { demoRequest, demoSources } from "@/demo/data";
+import { browserGenerate, loadBrowserModel, markDownloaded, wasDownloaded, type Device } from "@/agent/browser-engine";
+import { OPTIONAL_STEPS, STEP_IDS, STEP_TITLES, type Mode, type RunEvent, type StepId } from "@/agent/events";
+import { TEXT_MODEL_SIZE_MB } from "@/agent/llm";
+import { localModel } from "@/agent/local-model";
+import { runPipeline } from "@/agent/pipeline";
+import { DEMO_TODAY, demoRequest, demoSources } from "@/demo/data";
 import { brl } from "@/domain/analysis";
 import { CHANNEL_NAME, ComparisonTable } from "./ComparisonTable";
 import { QuoteSources } from "./QuoteSources";
@@ -70,13 +73,19 @@ const APPROVAL_LABELS = {
   rejectedBy: (by: string, reason: string) => `Recusado por ${by}: ${reason}`,
 };
 
+type ModelState =
+  | { readonly status: "idle" }
+  | { readonly status: "loading"; readonly percent: number }
+  | { readonly status: "ready"; readonly device: Device }
+  | { readonly status: "failed"; readonly message: string };
+
 const time = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 export function Workspace() {
   const [run, dispatch] = useReducer(runReducer, undefined, () => initialRun());
   const [skip, setSkip] = useState<StepId[]>([]);
   const [mode, setMode] = useState<Mode>("demo");
-  const [apiKey, setApiKey] = useState("");
+  const [model, setModel] = useState<ModelState>({ status: "idle" });
   const [log, setLog] = useState<LogEntry[]>([]);
   const [message, setMessage] = useState("");
   const [decision, setDecision] = useState<Decision>();
@@ -84,6 +93,30 @@ export function Workspace() {
 
   const note = (who: LogEntry["who"], text: string) => setLog((l) => [...l, { id: l.length + 1, at: time(), who, text }]);
   const running = run.status === "running";
+
+  async function startModel() {
+    setModel({ status: "loading", percent: 0 });
+    let shown = 0;
+    try {
+      const device = await loadBrowserModel((loaded, total) => {
+        // Steps of 10%: a screen reader hears progress, not every chunk.
+        const percent = total ? Math.floor((loaded / total) * 10) * 10 : 0;
+        if (percent === shown) return;
+        shown = percent;
+        setModel({ status: "loading", percent });
+      });
+      markDownloaded();
+      setModel({ status: "ready", device });
+    } catch (error) {
+      setModel({ status: "failed", message: error instanceof Error ? error.message : String(error) });
+    }
+  }
+
+  function chooseMode(next: Mode) {
+    setMode(next);
+    // Downloaded before: open it without asking again.
+    if (next === "local" && model.status === "idle" && wasDownloaded()) void startModel();
+  }
 
   async function start(resume: boolean) {
     const controller = new AbortController();
@@ -95,18 +128,25 @@ export function Workspace() {
     const without = skip.length ? `, sem: ${skip.map((s) => STEP_TITLES[s].toLowerCase()).join("; ")}` : "";
     note("person", `${resume ? "Retomou a análise, reaproveitando o que já foi lido" : "Iniciou a análise"}${without}.`);
     try {
-      const response = await fetch("/api/runs", {
-        method: "POST",
-        headers: { "content-type": "application/json", ...(mode === "live" && apiKey ? { "x-anthropic-key": apiKey } : {}) },
-        body: JSON.stringify({ mode, skip, known }),
-        signal: controller.signal,
-      });
-      if (!response.ok || !response.body) {
-        const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        dispatch({ type: "failed", message: body?.error ?? `O servidor respondeu com erro ${response.status}.` });
-        return;
+      let events: AsyncIterable<RunEvent>;
+      if (mode === "local") {
+        // The whole run happens in this tab: the model in a worker, the rest right here.
+        events = runPipeline(localModel(browserGenerate), { request: demoRequest, sources: demoSources, today: DEMO_TODAY, skip, known }, controller.signal);
+      } else {
+        const response = await fetch("/api/runs", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ skip, known }),
+          signal: controller.signal,
+        });
+        if (!response.ok || !response.body) {
+          const body = (await response.json().catch(() => null)) as { error?: string } | null;
+          dispatch({ type: "failed", message: body?.error ?? `O servidor respondeu com erro ${response.status}.` });
+          return;
+        }
+        events = readEvents(response.body);
       }
-      for await (const event of readEvents(response.body)) {
+      for await (const event of events) {
         dispatch({ type: "event", event });
         if (event.type === "step" && event.id === "recommend" && event.state === "done") note("agent", "Recomendou uma compra.");
         if (event.type === "draft") {
@@ -117,7 +157,10 @@ export function Workspace() {
       }
     } catch {
       if (controller.signal.aborted) return;
-      dispatch({ type: "failed", message: "A conexão com o servidor caiu. Retome para continuar de onde parou." });
+      dispatch({
+        type: "failed",
+        message: mode === "local" ? "O modelo parou no meio. Retome para continuar de onde parou." : "A conexão com o servidor caiu. Retome para continuar de onde parou.",
+      });
     }
   }
 
@@ -168,7 +211,7 @@ export function Workspace() {
                   </Button>
                 </>
               ) : (
-                <Button onClick={() => void start(false)} disabled={mode === "live" && !apiKey}>
+                <Button onClick={() => void start(false)} disabled={mode === "local" && model.status !== "ready"}>
                   {run.status === "idle" ? "Iniciar análise" : "Analisar de novo"}
                 </Button>
               )}
@@ -185,18 +228,17 @@ export function Workspace() {
         <p className={styles.hint}>Para mudar o plano no meio, pare, edite e retome. O que já foi lido é reaproveitado.</p>
 
         <details className={styles.settings}>
-          <summary>Modo: {mode === "demo" ? "demonstração" : "ao vivo"}</summary>
-          <Field label="Modo" description="A demonstração repete respostas gravadas do modelo e não gasta nada.">
-            <Select value={mode} disabled={running} onChange={(e) => setMode(e.target.value as Mode)}>
-              <option value="demo">Demonstração (respostas gravadas)</option>
-              <option value="live">Ao vivo (Claude, com sua chave)</option>
+          <summary>Modo: {mode === "demo" ? "demonstração" : "neste computador"}</summary>
+          <Field
+            label="Modo"
+            description="A demonstração usa respostas prontas, escritas para estes orçamentos. Neste computador, um modelo pequeno lê os orçamentos aqui mesmo, no navegador, sem enviar nada a servidor."
+          >
+            <Select value={mode} disabled={running} onChange={(e) => chooseMode(e.target.value as Mode)}>
+              <option value="demo">Demonstração (respostas prontas)</option>
+              <option value="local">Neste computador (modelo local)</option>
             </Select>
           </Field>
-          {mode === "live" && (
-            <Field label="Chave da API da Anthropic" description="Vai só no cabeçalho deste pedido. Não é guardada.">
-              <TextInput type="password" autoComplete="off" value={apiKey} disabled={running} onChange={(e) => setApiKey(e.target.value)} />
-            </Field>
-          )}
+          {mode === "local" && <ModelSetup model={model} onStart={() => void startModel()} />}
         </details>
 
         {run.tools.length > 0 && (
@@ -336,6 +378,42 @@ export function Workspace() {
           </section>
         )}
       </div>
+    </div>
+  );
+}
+
+function ModelSetup({ model, onStart }: { model: ModelState; onStart: () => void }) {
+  if (model.status === "ready") {
+    return (
+      <p className={styles.hint}>
+        Modelo pronto{model.device === "wasm" ? ". Este navegador não tem WebGPU: a análise pode levar vários minutos" : ", rodando com WebGPU"}.
+      </p>
+    );
+  }
+  if (model.status === "loading") {
+    return (
+      <div className={styles.model}>
+        <progress className={styles.progress} max={100} value={model.percent} aria-label="Download do modelo" />
+        <p role="status" className={styles.hint}>
+          {model.percent < 100 ? `Baixando o modelo: ${model.percent}%.` : "Abrindo o modelo…"}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className={styles.model}>
+      <p className={styles.hint}>
+        O modelo (Qwen3.5 com 0,8 bilhão de parâmetros) tem cerca de {TEXT_MODEL_SIZE_MB} MB e é baixado uma vez só. Ele é pequeno: erra mais
+        que um modelo grande, e a conferência de cada valor no texto original mostra onde.
+      </p>
+      {model.status === "failed" && (
+        <Alert tone="danger" title="O modelo não abriu" live>
+          {model.message}. Pode faltar memória. Tente de novo ou use a demonstração.
+        </Alert>
+      )}
+      <Button variant="secondary" onClick={onStart}>
+        {model.status === "failed" ? "Tentar de novo" : `Baixar o modelo (${TEXT_MODEL_SIZE_MB} MB)`}
+      </Button>
     </div>
   );
 }

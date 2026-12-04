@@ -16,11 +16,11 @@ export interface DraftInput {
 
 /**
  * Everything the agent asks a model for. The demo implementation replays
- * recorded answers; the Claude one calls the API. The pipeline cannot tell
+ * prepared answers; the local one runs a small model on this machine. The pipeline cannot tell
  * them apart, so the demo exercises the same code a real run does.
  */
 export interface QuoteModel {
-  readonly mode: "demo" | "live";
+  readonly mode: "demo" | "local";
   extract(request: PurchaseRequest, source: QuoteSource, signal: AbortSignal): Promise<QuoteExtraction>;
   /** Streams the recommendation as text deltas. */
   recommend(request: PurchaseRequest, brief: string, signal: AbortSignal): AsyncIterable<string>;

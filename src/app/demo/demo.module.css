@@ -125,6 +125,17 @@
   margin-bottom: var(--ss-space-3);
 }
 
+.model {
+  display: grid;
+  gap: var(--ss-space-2);
+  margin-top: var(--ss-space-3);
+}
+
+.progress {
+  width: 100%;
+  accent-color: var(--ss-accent);
+}
+
 .tools .heading {
   font-size: var(--ss-font-size-md);
 }

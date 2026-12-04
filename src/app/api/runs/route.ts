@@ -1,10 +1,8 @@
-// Starts a run and streams its events as NDJSON, one event per line.
-// Demo mode replays recorded answers and spends nothing. Live mode calls
-// Claude and needs a key: the person's own, sent in a header, or the
-// server's, only where the deploy turns that on.
+// Starts a demo run and streams its events as NDJSON, one event per line.
+// The demo replays prepared answers. A run with the real model happens in
+// the browser, so the quotes never come here.
 
 import { z } from "zod";
-import { claudeModel } from "@/agent/claude-model";
 import { demoModel } from "@/agent/demo-model";
 import { STEP_IDS } from "@/agent/events";
 import { runPipeline } from "@/agent/pipeline";
@@ -12,7 +10,6 @@ import { DEMO_TODAY, demoRequest, demoSources } from "@/demo/data";
 import { clientKey, rateLimiter } from "@/server/rate-limit";
 
 const Body = z.object({
-  mode: z.enum(["demo", "live"]).default("demo"),
   skip: z.array(z.enum(STEP_IDS)).default([]),
   known: z.record(z.string(), z.unknown()).optional(),
 });
@@ -32,20 +29,12 @@ export async function POST(request: Request) {
 
   const parsed = Body.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) return Response.json({ error: "Pedido inválido." }, { status: 400 });
-  const { mode, skip, known } = parsed.data;
-
-  let model = demoModel();
-  if (mode === "live") {
-    const key = request.headers.get("x-anthropic-key") || (process.env.BUYPILOT_SERVER_KEY === "on" ? process.env.ANTHROPIC_API_KEY : undefined);
-    if (!key) return Response.json({ error: "O modo ao vivo precisa de uma chave da API da Anthropic." }, { status: 401 });
-    model = claudeModel(key);
-  }
+  const { skip, known } = parsed.data;
 
   // Stops the run when the person presses Stop or closes the page.
   const stop = new AbortController();
   const signal = AbortSignal.any([request.signal, stop.signal]);
-  // The demo only knows its own quotes; live mode reads the same fictional ones.
-  const events = runPipeline(model, { request: demoRequest, sources: demoSources, today: DEMO_TODAY, skip, known }, signal);
+  const events = runPipeline(demoModel(), { request: demoRequest, sources: demoSources, today: DEMO_TODAY, skip, known }, signal);
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({

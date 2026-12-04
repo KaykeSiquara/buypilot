@@ -1,4 +1,4 @@
-// What the reasoning model wrote for the demo purchase, recorded. A test
+// The recommendation and message for the demo purchase, written out. A test
 // checks that every money value here comes from the calculation.
 
 export const demoRecommendation = `A Bravo Office tem o menor total, R$ 6.647,00 com frete grátis, mas o CNPJ que ela mandou não passa na verificação dos dígitos. A conversa também não diz a validade do orçamento, se a entrega em 10 dias é em dias úteis nem se os preços valem para as quantidades pedidas. Eu não fecharia com ela antes de esclarecer esses pontos.

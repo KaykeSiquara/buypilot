@@ -31,14 +31,14 @@ export interface DemoTiming {
 export const REALISTIC: DemoTiming = { extractMs: 900, chunkMs: 28, draftMs: 1100 };
 export const INSTANT: DemoTiming = { extractMs: 0, chunkMs: 0, draftMs: 0 };
 
-/** Replays recorded answers with the pauses a real model would take. Spends nothing. */
+/** Replays prepared answers with the pauses a real model would take. Spends nothing. */
 export function demoModel(timing: DemoTiming = REALISTIC): QuoteModel {
   return {
     mode: "demo",
     async extract(_request, source, signal) {
       await sleep(timing.extractMs, signal);
       const extraction = demoExtractions[source.id];
-      if (!extraction) throw new Error(`Não há resposta gravada para ${source.label}.`);
+      if (!extraction) throw new Error(`Não há resposta pronta para ${source.label}.`);
       return extraction;
     },
     async *recommend(_request, _brief, signal) {

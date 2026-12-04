@@ -8,8 +8,15 @@ frete normalizados, aponta o que o comprador precisa conferir (CNPJ inválido,
 preço muito longe dos outros, fornecedor que não cobre a quantidade) e rascunha
 a mensagem ao fornecedor. Nada é enviado sem a aprovação de uma pessoa.
 
-A demonstração usa dados fictícios e respostas gravadas do modelo: funciona sem
-chave de API e não gasta nada: **[s-buypilot.vercel.app/demo](https://s-buypilot.vercel.app/demo)**
+Dá para testar em **[s-buypilot.vercel.app/demo](https://s-buypilot.vercel.app/demo)**,
+com orçamentos fictícios, de dois jeitos:
+
+- **Demonstração:** respostas prontas, escritas para estes orçamentos, tocadas
+  no ritmo de uma execução de verdade. Instantânea e sempre igual.
+- **Neste computador:** um modelo pequeno (Qwen3.5 0.8B, uns 550 MB, baixados
+  uma vez) faz a análise inteira dentro do navegador, com WebGPU ou, onde não
+  houver, WebAssembly. Sem conta, sem chave, e os orçamentos não saem da
+  página.
 
 ## Quem faz o quê
 
@@ -17,21 +24,32 @@ O modelo lê e escreve. O código faz tudo o que fica no meio.
 
 | Etapa | Quem faz |
 | --- | --- |
-| Ler cada orçamento e devolver um registro tipado | Claude Haiku 5.5, saída estruturada validada com Zod |
+| Ler os valores de cada orçamento | Qwen3.5 0.8B, em JSON |
+| Transformar em registro tipado: achar o CNPJ, a linha de onde saiu cada valor, o tamanho da embalagem, a quantidade, a data de validade | código |
 | Achar cada trecho citado no texto original | código |
 | Validar os dígitos do CNPJ | código |
 | Converter unidades, somar frete, aplicar frete grátis | código |
 | Apontar riscos: preço contra a mediana, quantidade menor, atraso, validade | código |
 | Dividir a compra entre fornecedores sem pendência grave | código |
-| Recomendar uma compra a partir desses fatos | Claude Sonnet 5.5, em streaming |
+| Recomendar uma compra a partir desses fatos | Qwen3.5 0.8B, em streaming |
 | Conferir cada valor em reais da recomendação contra o cálculo | código |
-| Rascunhar a mensagem ao fornecedor | Claude Sonnet 5.5 |
+| Rascunhar a mensagem ao fornecedor | Qwen3.5 0.8B |
 | Enviar | uma pessoa, depois de aprovar |
+
+Um modelo de 0.8B lê bem o bastante para tirar um preço de uma linha, e pouco
+mais que isso: sozinho, ele copia o preço no tamanho da embalagem, escreve 0
+onde o orçamento não diz nada e inventa quantidades. Por isso ele só devolve os
+valores, e o código confere cada um contra o texto. O tamanho da embalagem só
+vale se a linha do item disser "caixa com 10" ou "cx c/ 24"; a quantidade, se a
+linha a escrever como quantidade ("4 cx", "x13", a coluna de uma tabela); a
+validade, se o orçamento tiver uma linha sobre validade. O que o modelo
+escreveu sem apoio no orçamento é descartado ou marcado, nunca mostrado como
+fato.
 
 Isso tem duas consequências na interface:
 
-- **Todo número leva à sua origem.** Para cada valor, a leitura devolve as
-  palavras exatas de onde ele saiu. O código procura essas palavras no
+- **Todo número leva à sua origem.** Cada valor leva as palavras exatas de
+  onde saiu. O código procura essas palavras no
   orçamento; um valor cujas palavras não estão lá, ou não contêm o número, é
   marcado e fica fora da compra dividida. Na tabela, cada valor tem uma citação
   numerada para o trecho, e os trechos aparecem marcados no orçamento original.
@@ -60,9 +78,8 @@ npm run dev
 
 Abra http://localhost:3000/demo.
 
-O modo ao vivo chama o Claude com a chave digitada na página. Ela vai num
-cabeçalho do pedido e não é guardada. Para um deploy usar a própria chave,
-defina `ANTHROPIC_API_KEY` e `BUYPILOT_SERVER_KEY=on` (veja `.env.example`).
+Para rodar o modelo no navegador, escolha "Neste computador" nos ajustes; na
+primeira vez ele baixa uns 550 MB do Hugging Face, e o navegador guarda.
 
 ## Verificações
 
@@ -84,10 +101,10 @@ produção, em 1440 px e num celular: execução completa aprovada com a mensage
 editada, recusa que exige motivo, parar, tirar uma etapa do plano e retomar,
 nada de rolagem lateral e nenhuma violação no axe nos temas claro e escuro.
 
-A rota da análise aceita seis execuções por minuto por endereço
+A rota da demonstração aceita seis execuções por minuto por endereço
 (`BUYPILOT_RUNS_PER_MINUTE`). A contagem fica na memória, então num host
-serverless ela segura rajadas por instância, não uma cota global; um deploy que
-pague chamadas ao vivo deve guardá-la num armazenamento compartilhado.
+serverless ela segura rajadas por instância, não uma cota global. Execuções com
+o modelo local nem chegam ao servidor.
 
 ## Avaliação (evals)
 
@@ -113,33 +130,37 @@ A correção é feita por código, não por outro modelo:
 | Precisão de riscos | e não aponta nada que o gabarito não tem | ≥ 90% |
 
 ```sh
-npm run eval                    # gabarito contra ele mesmo: confere o conjunto e a correção, sem custo
-npm run eval -- --model live    # Claude Haiku 5.5, precisa de ANTHROPIC_API_KEY, é cobrado
+npm run eval                    # gabarito contra ele mesmo: confere o conjunto e a correção
+npm run eval -- --model local   # o modelo da página, aqui na CPU (baixa uma vez)
 ```
 
 O CI roda o primeiro a cada push, então um caso ou uma correção quebrada
-reprova o build. A execução ao vivo é um workflow manual (tem custo); ela
-reprova abaixo dos mínimos e grava a nota de cada caso, os tokens e a latência
-em `evals/results/<versão do prompt>.json`. Os testes também conferem que a
-correção pega os erros que deve pegar: preço da caixa lido como preço da
+reprova o build. Um segundo workflow roda o modelo local nos 83 orçamentos, na
+CPU do runner, quando o agente, o domínio ou as avaliações mudam, e grava a
+nota e a latência de cada caso em `evals/results/<versão do prompt>.json`. Ele
+compara com os mínimos sem reprovar o build: não se espera que um modelo de
+0.8B chegue lá, e o que interessa são os números. Os testes também conferem
+que a correção pega os erros que deve pegar: preço da caixa lido como preço da
 unidade, produto não pedido ligado a um item faltando, CNPJ inválido corrigido
-em silêncio, trecho citado que não está no orçamento.
+em silêncio, trecho citado que não está no orçamento. E o gabarito, passado
+pelo mesmo código que lê as respostas do modelo, como se um modelo perfeito o
+tivesse escrito, tira nota máxima: o que o modelo real perder é dele.
 
 | Prompt | Modelo | Campos | Alucinação | Cobertura de riscos | Precisão de riscos | Latência p50 |
 | --- | --- | --- | --- | --- | --- | --- |
-| extract-v1 | Claude Haiku 5.5 | ainda não rodado | | | | |
+| local-v2 | Qwen3.5 0.8B (q4, CPU, 4 threads) | EVAL_PENDING | | | | |
 
 ## Tecnologias
 
 Next.js 16 (App Router, route handler com streaming em NDJSON), React 19,
-TypeScript estrito, Zod, o SDK TypeScript da Anthropic e o
+TypeScript estrito, Zod, Transformers.js rodando o Qwen3.5 0.8B num web worker e o
 [S-System](https://github.com/KaykeSiquara/s-system) na interface.
 
 ## O que falta
 
 - Postgres com Drizzle, contas e envio dos próprios orçamentos (PDF e foto).
-- A primeira execução ao vivo da avaliação, para preencher a tabela de
-  resultados.
+- Tempo e memória em celulares e notebooks de verdade; até agora o modelo rodou
+  numa CPU de desktop e no Chromium headless.
 
 ## Licença
 

@@ -15,7 +15,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
+    "@huggingface/transformers": "^4.3.2",
     "@kaykesiquara/s-system": "github:KaykeSiquara/s-system",
     "next": "16.5.0",
     "react": "19.3.1",

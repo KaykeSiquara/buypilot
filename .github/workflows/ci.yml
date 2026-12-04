@@ -4,8 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Run by hand to also measure the live model (billed; needs the ANTHROPIC_API_KEY secret).
-  workflow_dispatch:
 
 jobs:
   check:
@@ -23,7 +21,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
-      # The eval set graded against its own answer key: checks the cases and the grader, no API calls.
+      # The eval set graded against its own answer key: checks the cases and the grader.
       - run: npm run eval
       - run: npm run build
 
@@ -45,26 +43,3 @@ jobs:
         with:
           name: playwright-traces
           path: test-results/
-
-  live-eval:
-    if: github.event_name == 'workflow_dispatch'
-    needs: check
-    runs-on: ubuntu-latest
-    env:
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - if: env.ANTHROPIC_API_KEY == ''
-        run: echo "::error::Add the ANTHROPIC_API_KEY repository secret to run the live eval." && exit 1
-      - run: npm run eval -- --model live
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: eval-results
-          path: evals/results/
-          if-no-files-found: ignore

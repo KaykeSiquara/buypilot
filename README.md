@@ -8,8 +8,15 @@ freight normalised, flags what a buyer should check (an invalid CNPJ, a price
 far from the others, a supplier who can't cover the quantity) and drafts the
 message to the supplier. Nothing is sent until a person approves it.
 
-The demo runs on fictional data and recorded model answers, so it works without
-an API key and costs nothing: **[s-buypilot.vercel.app/demo](https://s-buypilot.vercel.app/demo)**
+Try it at **[s-buypilot.vercel.app/demo](https://s-buypilot.vercel.app/demo)**,
+on fictional quotes, in one of two ways:
+
+- **Demo:** prepared answers written for these quotes, replayed at the pace of
+  a real run. Instant, and the same every time.
+- **On this computer:** a small model (Qwen3.5 0.8B, about 550 MB, downloaded
+  once) runs the whole analysis inside the browser, on WebGPU or, where there
+  is none, WebAssembly. No account, no key, and the quotes never leave the
+  page.
 
 ## How the work is split
 
@@ -17,22 +24,31 @@ The model reads and writes. Code does everything in between.
 
 | Step | Who does it |
 | --- | --- |
-| Read each quote into a typed record | Claude Haiku 5.5, structured output checked with Zod |
+| Read the values out of each quote | Qwen3.5 0.8B, as JSON |
+| Turn them into a typed record: find the CNPJ, the line each value came from, pack sizes, quantities, validity dates | code |
 | Find every cited passage in the original text | code |
 | Validate CNPJ check digits | code |
 | Convert units, add freight, apply free-freight thresholds | code |
 | Flag risks: price vs. median, short quantity, late delivery, expiry | code |
 | Split the purchase across suppliers without serious issues | code |
-| Recommend a purchase from those facts | Claude Sonnet 5.5, streamed |
+| Recommend a purchase from those facts | Qwen3.5 0.8B, streamed |
 | Check every money value in the recommendation against the calculation | code |
-| Draft the message to the supplier | Claude Sonnet 5.5 |
+| Draft the message to the supplier | Qwen3.5 0.8B |
 | Send it | a person, after approving |
+
+A 0.8B model reads well enough to pull a price out of a line, and not much
+more: left alone it copies the price into the pack size, writes 0 where a quote
+says nothing and invents quantities. So it is asked only for the values, and
+code checks each one against the text. A pack size counts only if the item's
+line says "caixa com 10" or "cx c/ 24", a quantity only if the line writes it
+as one ("4 cx", "x13", the quantity column of a table), a validity date only
+if the quote has a line about validity. What the model wrote that the quote does not support is dropped or
+flagged, never shown as fact.
 
 Two consequences shape the interface:
 
-- **Every number can be traced to its source.** The extraction returns, for
-  each value, the exact words it came from. Code looks for those words in the
-  quote; a value whose words aren't there, or don't contain the number, is
+- **Every number can be traced to its source.** Each value carries the exact
+  words it came from. Code looks for those words in the quote; a value whose words aren't there, or don't contain the number, is
   flagged and kept out of the split purchase. In the comparison table each
   value has a numbered citation to its passage, and the passages are
   highlighted in the original quote.
@@ -59,11 +75,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000/demo.
-
-Live mode calls Claude with the key typed in the page. It goes in a request
-header and is not stored. To let a deploy use its own key instead, set
-`ANTHROPIC_API_KEY` and `BUYPILOT_SERVER_KEY=on` (see `.env.example`).
+Open http://localhost:3000/demo. Choose "Neste computador" in the settings to
+run the model in the browser; the first time it downloads about 550 MB from
+Hugging Face, and the browser keeps it.
 
 ## Checks
 
@@ -84,10 +98,10 @@ at 1440 px and on a phone: a full run approved with an edited message, a
 rejection that needs a reason, stopping, taking a step out of the plan and
 resuming, no sideways scroll, and no axe violations in light and dark themes.
 
-The analysis endpoint allows six runs a minute per address
+The demo endpoint allows six runs a minute per address
 (`BUYPILOT_RUNS_PER_MINUTE`). The count is kept in memory, so on a serverless
-host it caps bursts per instance rather than a global quota; a deploy that pays
-for live calls should back it with a shared store.
+host it caps bursts per instance rather than a global quota. Runs on the local
+model never reach the server.
 
 ## Evals
 
@@ -114,33 +128,39 @@ Grading is code, not a model:
 | Risk precision | and flags nothing the answer key does not | ≥ 90% |
 
 ```sh
-npm run eval                    # answer key against itself: checks the set and the grader, free
-npm run eval -- --model live    # Claude Haiku 5.5, needs ANTHROPIC_API_KEY, billed
+npm run eval                    # answer key against itself: checks the set and the grader
+npm run eval -- --model local   # the model the page runs, here on the CPU (downloads it once)
 ```
 
 CI runs the first on every push, so a broken case or grader fails the build.
-The live run is a manual workflow (it costs money); it fails below the
-thresholds and saves every case's grade, the tokens and the latency to
-`evals/results/<prompt version>.json`. The tests also check that the grader
-catches the mistakes it is meant to: a box price read as a unit price, a
-product not requested matched to a missing item, an invalid CNPJ quietly
-corrected, a cited passage that is not in the quote.
+A second workflow runs the local model over all 83 quotes on the runner's CPU
+when the agent, the domain code or the evals change, and saves every case's
+grade and latency to `evals/results/<prompt version>.json`. It reports against
+the thresholds without failing the build: a 0.8B model is not expected to
+reach them, and the numbers are the point. The tests also check that the
+grader catches the mistakes it is meant to: a box price read as a unit price,
+a product not requested matched to a missing item, an invalid CNPJ quietly
+corrected, a cited passage that is not in the quote. And feeding the answer
+key through the same parsing code as the model's answers, as if a perfect
+model had written it, grades perfectly, so whatever the real model loses is
+the model's.
 
 | Prompt | Model | Fields | Hallucination | Risk recall | Risk precision | p50 latency |
 | --- | --- | --- | --- | --- | --- | --- |
-| extract-v1 | Claude Haiku 5.5 | not run yet | | | | |
+| local-v2 | Qwen3.5 0.8B (q4, CPU, 4 threads) | EVAL_PENDING | | | | |
 
 ## Stack
 
 Next.js 16 (App Router, a route handler streaming NDJSON), React 19,
-TypeScript strict, Zod, the Anthropic TypeScript SDK and
+TypeScript strict, Zod, Transformers.js running Qwen3.5 0.8B in a web worker, and
 [S-System](https://github.com/KaykeSiquara/s-system) for the interface.
 
 ## Not done yet
 
 - Postgres with Drizzle, accounts, and uploading your own quotes (PDF and
   photo).
-- A first live eval run, to fill in the results table above.
+- Timing and memory on real phones and laptops; so far the model has run on
+  a desktop CPU and in headless Chromium.
 
 ## Licence
 

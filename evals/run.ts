@@ -1,15 +1,19 @@
-// Runs the eval set and fails below the thresholds.
+// Runs the eval set against the thresholds.
 //
-//   npm run eval                      oracle: the answer key itself; checks the set and the grader, free
-//   npm run eval -- --model live      Claude, with ANTHROPIC_API_KEY; billed
-//   npm run eval -- --model live --limit 10 --concurrency 2
+//   npm run eval                      oracle: the answer key itself; checks the set and the grader
+//   npm run eval -- --model local     the small model the page runs, here on the CPU (downloads it once)
+//   npm run eval -- --model local --limit 10 --threads 4
 //
-// A live run writes evals/results/<prompt version>.json with every case's
-// grade, the token counts and the latency.
+// A local run writes evals/results/<prompt version>.json with every case's
+// grade and the latency. It reports against the thresholds but only fails
+// with --strict: a 0.8B model is not expected to reach them, and the numbers
+// are the point.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { claudeModel, EXTRACT_MODEL, EXTRACT_PROMPT_VERSION } from "@/agent/claude-model";
+import { TEXT_MODEL_ID } from "@/agent/llm";
+import { LOCAL_PROMPT_VERSION, localModel } from "@/agent/local-model";
+import { loadEngine } from "@/agent/transformers-engine";
 import type { QuoteExtraction } from "@/domain/types";
 import { buildCases, type EvalCase } from "./cases";
 import { failedCase, gradeCase, summarise, type CaseGrade, type Summary } from "./grade";
@@ -18,31 +22,24 @@ const { values: args } = parseArgs({
   options: {
     model: { type: "string", default: "oracle" },
     limit: { type: "string" },
-    concurrency: { type: "string", default: "4" },
+    concurrency: { type: "string" },
+    threads: { type: "string", default: "4" },
+    strict: { type: "boolean", default: false },
   },
 });
 
 type Extract = (c: EvalCase, signal: AbortSignal) => Promise<QuoteExtraction>;
 
-const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
-
-function extractor(model: string): Extract {
+async function extractor(model: string): Promise<Extract> {
   if (model === "oracle") return async (c) => c.expected;
-  if (model === "live") {
-    const key = process.env.ANTHROPIC_API_KEY;
-    if (!key) throw new Error("Set ANTHROPIC_API_KEY to run the live eval.");
-    const claude = claudeModel(key, {
-      maxRetries: 6,
-      onUsage: (u) => {
-        usage.input += u.input_tokens;
-        usage.output += u.output_tokens;
-        usage.cacheRead += u.cache_read_input_tokens ?? 0;
-        usage.cacheWrite += u.cache_creation_input_tokens ?? 0;
-      },
-    });
-    return (c, signal) => claude.extract(c.request, c.source, signal);
+  if (model === "local") {
+    const started = performance.now();
+    const generate = await loadEngine({ device: "cpu", dtype: "q4", threads: Number(args.threads) });
+    console.error(`Model loaded in ${((performance.now() - started) / 1000).toFixed(0)} s`);
+    const local = localModel(generate);
+    return (c, signal) => local.extract(c.request, c.source, signal);
   }
-  throw new Error(`Unknown model "${model}". Use oracle or live.`);
+  throw new Error(`Unknown model "${model}". Use oracle or local.`);
 }
 
 async function runAll(cases: readonly EvalCase[], extract: Extract, concurrency: number) {
@@ -55,7 +52,7 @@ async function runAll(cases: readonly EvalCase[], extract: Extract, concurrency:
       const c = cases[index]!;
       const started = performance.now();
       try {
-        const got = await extract(c, AbortSignal.timeout(120_000));
+        const got = await extract(c, AbortSignal.timeout(600_000));
         latencies.push(performance.now() - started);
         grades[index] = gradeCase(c, got);
       } catch (error) {
@@ -98,29 +95,34 @@ async function main() {
   const model = args.model!;
   const all = buildCases();
   const cases = args.limit ? all.slice(0, Number(args.limit)) : all;
-  const { grades, latencies } = await runAll(cases, extractor(model), Number(args.concurrency));
+  // One model, one cache: local cases go one at a time.
+  const concurrency = Number(args.concurrency ?? (model === "local" ? 1 : 4));
+  const { grades, latencies } = await runAll(cases, await extractor(model), concurrency);
   const summary = summarise(grades);
 
-  console.log(`Model: ${model === "live" ? `${EXTRACT_MODEL}, prompt ${EXTRACT_PROMPT_VERSION}` : model}`);
-  console.log(report(summary, grades));
-  if (model === "live") {
-    console.log(
-      `Latency: p50 ${(percentile(latencies, 50) / 1000).toFixed(1)} s, p95 ${(percentile(latencies, 95) / 1000).toFixed(1)} s`,
-      `\nTokens: ${usage.input} input, ${usage.output} output, ${usage.cacheRead} cache read, ${usage.cacheWrite} cache write`,
-    );
+  console.log(`Model: ${model === "local" ? `${TEXT_MODEL_ID} (q4, CPU), prompt ${LOCAL_PROMPT_VERSION}` : model}`);
+  const text = report(summary, grades);
+  console.log(text);
+  if (model === "local") {
+    const latency = `Latency per quote on ${args.threads} CPU threads: p50 ${(percentile(latencies, 50) / 1000).toFixed(1)} s, p95 ${(percentile(latencies, 95) / 1000).toFixed(1)} s`;
+    console.log(latency);
     mkdirSync(new URL("./results/", import.meta.url), { recursive: true });
-    const file = new URL(`./results/${EXTRACT_PROMPT_VERSION}.json`, import.meta.url);
     const at = new Date().toISOString();
-    const result = { at, model: EXTRACT_MODEL, prompt: EXTRACT_PROMPT_VERSION, cases: cases.length, summary, usage, latencies, grades };
-    writeFileSync(file, `${JSON.stringify(result, null, 2)}\n`);
-    console.log(`Wrote evals/results/${EXTRACT_PROMPT_VERSION}.json`);
+    const result = { at, model: TEXT_MODEL_ID, dtype: "q4", prompt: LOCAL_PROMPT_VERSION, cases: cases.length, summary, latencies, grades };
+    writeFileSync(new URL(`./results/${LOCAL_PROMPT_VERSION}.json`, import.meta.url), `${JSON.stringify(result, null, 2)}\n`);
+    console.log(`Wrote evals/results/${LOCAL_PROMPT_VERSION}.json`);
+    // On GitHub Actions, the same report on the run's summary page.
+    const page = process.env.GITHUB_STEP_SUMMARY;
+    if (page) appendFileSync(page, ["## Local model eval, " + LOCAL_PROMPT_VERSION, "", "```", text, latency, "```", ""].join("\n"));
   }
 
-  if (summary.failures.length) {
+  if (!summary.failures.length) {
+    console.log("\nPASS");
+  } else if (model === "local" && !args.strict) {
+    console.log(`\nBelow the thresholds (reported, not failed):\n${summary.failures.map((f) => `- ${f}`).join("\n")}`);
+  } else {
     console.error(`\nFAIL\n${summary.failures.map((f) => `- ${f}`).join("\n")}`);
     process.exitCode = 1;
-  } else {
-    console.log("\nPASS");
   }
 }
 
