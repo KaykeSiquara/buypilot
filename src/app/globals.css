@@ -134,3 +134,16 @@ summary:focus-visible {
   outline: 2px solid var(--ss-focus);
   outline-offset: 2px;
 }
+
+/* The landing's first screen waits for GSAP (LandingMotion) to bring it in.
+   If the script never runs, the fallback shows it anyway after 2.5 s. */
+html[data-motion="on"] [data-enter]:not([data-entered]) {
+  opacity: 0;
+  animation: enter-fallback 1ms 2.5s forwards;
+}
+
+@keyframes enter-fallback {
+  to {
+    opacity: 1;
+  }
+}

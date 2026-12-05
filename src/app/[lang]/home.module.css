@@ -61,8 +61,7 @@
   width: 100%;
 }
 
-.cta,
-.bandCta {
+.cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -84,20 +83,31 @@
 }
 
 @media (hover: hover) {
-  .cta:hover,
-  .bandCta:hover {
+  .cta:hover {
     transform: translateY(-1px);
   }
 }
 
-.cta:active,
-.bandCta:active {
+.cta:active {
   transform: translateY(1px);
 }
 
-.ctaNote {
-  color: var(--ss-text-muted);
-  font-size: var(--ss-font-size-sm);
+.ctaLink,
+.bandLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  transition: text-underline-offset var(--ss-motion-duration-fast) var(--ss-motion-easing-standard);
+}
+
+.ctaLink:hover,
+.bandLink:hover {
+  text-underline-offset: 0.45em;
 }
 
 .fact {
@@ -120,14 +130,6 @@
     0 1px 2px rgb(4 40 45 / 0.08),
     0 28px 56px -28px rgb(4 40 45 / 0.35);
   overflow: hidden;
-  animation: rise 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes rise {
-  from {
-    transform: translateY(14px);
-    filter: blur(2px);
-  }
 }
 
 .frameBar {
@@ -269,40 +271,248 @@
   line-height: 1.55;
 }
 
+/* How it works. Phone and reduced motion: each step's words, then its
+   picture. Desktop with motion: words on the left, one picture on the
+   right that changes as the section stays pinned (LandingMotion). */
+
+.how {
+  padding-block: clamp(3.5rem, 9vw, 6rem);
+  border-top: 1px solid var(--ss-border);
+  scroll-margin-top: var(--ss-space-4);
+}
+
+.how .sectionTitle {
+  margin-bottom: clamp(2rem, 5vw, 3rem);
+}
+
 .steps {
+  position: relative;
   display: grid;
+  gap: clamp(2.5rem, 7vw, 4rem);
+}
+
+.progress {
+  display: none;
+}
+
+.step {
+  display: grid;
+  gap: var(--ss-space-5);
+}
+
+.stepText {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  gap: var(--ss-space-2) var(--ss-space-4);
+  align-items: baseline;
+}
+
+.stepText p {
+  grid-column: 2;
+  margin: 0;
+  max-width: 30rem;
+  color: var(--ss-text-muted);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+.stepNumber {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--ss-accent);
+  border-radius: var(--ss-radius-full);
+  background: var(--ss-accent);
+  color: var(--ss-on-accent);
+  font-family: var(--ss-font-family-mono);
+  font-weight: 500;
+  transition:
+    background-color var(--ss-motion-duration-base) var(--ss-motion-easing-standard),
+    color var(--ss-motion-duration-base) var(--ss-motion-easing-standard);
+}
+
+.stepTitle {
+  margin: 0;
+  font-size: clamp(1.25rem, 2vw, 1.625rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.panel {
+  min-width: 0;
+}
+
+.panelCard,
+.source {
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-surface);
+  box-shadow:
+    0 1px 2px rgb(4 40 45 / 0.06),
+    0 20px 40px -24px rgb(4 40 45 / 0.3);
+}
+
+.panelCard {
+  padding: var(--ss-space-4);
+}
+
+.sources {
+  display: grid;
+  gap: var(--ss-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.steps li {
+.source {
   display: grid;
   gap: var(--ss-space-2);
-  padding-block: var(--ss-space-5);
-  border-top: 1px solid var(--ss-border);
+  padding: var(--ss-space-3) var(--ss-space-4);
+  transition: transform var(--ss-motion-duration-fast) var(--ss-motion-easing-standard);
 }
 
-.steps p {
-  margin: 0;
-  color: var(--ss-text-muted);
-  line-height: 1.55;
+@media (hover: hover) {
+  .source:hover {
+    transform: translateY(-2px);
+  }
 }
 
-.tool {
-  justify-self: start;
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--ss-radius-sm);
+.sourceHead {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-2);
+  font-size: var(--ss-font-size-sm);
+}
+
+.channel {
+  padding: 0.0625rem 0.5rem;
+  border-radius: var(--ss-radius-full);
   background: var(--ss-accent-subtle);
+  font-size: var(--ss-font-size-xs);
+  font-weight: 600;
+}
+
+.sourceName {
+  font-weight: 500;
+}
+
+.sourceLine {
+  overflow: hidden;
+  color: var(--ss-text-muted);
   font-family: var(--ss-font-family-mono);
   font-size: var(--ss-font-size-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.stepTitle {
-  margin: 0;
-  font-size: 1.1875rem;
+.compare {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ss-font-size-sm);
+}
+
+.compare th,
+.compare td {
+  padding: var(--ss-space-2) var(--ss-space-1);
+  border-bottom: 1px solid var(--ss-border);
+  text-align: right;
+}
+
+.compare th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.compare thead th {
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-xs);
   font-weight: 500;
-  letter-spacing: -0.015em;
+}
+
+.compare tbody th {
+  font-weight: 500;
+}
+
+.compare td {
+  font-family: var(--ss-font-family-mono);
+  font-size: var(--ss-font-size-xs);
+  white-space: nowrap;
+}
+
+.best {
+  background: var(--ss-accent-subtle);
+  font-weight: 700;
+}
+
+.compareTotal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--ss-space-2);
+  margin: var(--ss-space-4) 0 0;
+  font-size: var(--ss-font-size-sm);
+}
+
+.compareTotal strong {
+  font-family: var(--ss-font-family-mono);
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+.check {
+  display: grid;
+  gap: var(--ss-space-3);
+}
+
+.checkNote {
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+}
+
+.message {
+  display: grid;
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-3);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-surface-sunken);
+}
+
+.messageHead {
+  margin-bottom: var(--ss-space-1);
+  font-size: var(--ss-font-size-sm);
+  font-weight: 500;
+}
+
+/* The draft's lines, drawn: the words themselves are in the demo. */
+.messageLine {
+  height: 0.5rem;
+  border-radius: var(--ss-radius-full);
+  background: var(--ss-border);
+}
+
+.messageShort {
+  width: 60%;
+}
+
+.messageActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ss-space-2);
+  margin-top: var(--ss-space-2);
+  font-size: var(--ss-font-size-sm);
+}
+
+.ghostButton {
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--ss-border-strong);
+  border-radius: var(--ss-radius-md);
+  font-weight: 500;
 }
 
 .proof {
@@ -349,64 +559,22 @@
   justify-items: start;
 }
 
+.band > .closeWrap {
+  justify-items: center;
+  text-align: center;
+}
+
+.closeWrap .ctaRow {
+  justify-content: center;
+}
+
 .bandTitle {
   margin: 0;
-  max-width: 18ch;
-  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+  max-width: 20ch;
+  font-size: clamp(2rem, 5vw, 4rem);
   font-weight: 400;
   line-height: 1.1;
   letter-spacing: -0.035em;
-}
-
-.bandWrap {
-  display: grid;
-  gap: clamp(2rem, 5vw, 3.5rem);
-}
-
-.bandCopy {
-  display: grid;
-  gap: var(--ss-space-5);
-  justify-items: start;
-}
-
-/* A slice of the demo's decision history: who did what, in order. */
-.history {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: 1px solid color-mix(in oklab, var(--band-text) 22%, transparent);
-  border-radius: var(--ss-radius-lg);
-  background: color-mix(in oklab, var(--band-text) 6%, transparent);
-}
-
-.history li {
-  display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr);
-  gap: var(--ss-space-3);
-  align-items: baseline;
-  padding: var(--ss-space-3) var(--ss-space-4);
-  border-top: 1px solid color-mix(in oklab, var(--band-text) 14%, transparent);
-}
-
-.history li:first-child {
-  border-top: 0;
-}
-
-.whoAgent,
-.whoPerson {
-  font-family: var(--ss-font-family-mono);
-  font-size: var(--ss-font-size-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.whoAgent {
-  opacity: 0.8;
-}
-
-.whoPerson {
-  font-weight: 700;
 }
 
 .proofValue {
@@ -431,9 +599,13 @@
   line-height: 1.55;
 }
 
-.bandCta {
+.cta.bandCta {
   background: var(--band-text);
   color: var(--band-bg);
+}
+
+.cta.bandCta:hover {
+  background: color-mix(in oklab, var(--band-text) 88%, var(--band-bg));
 }
 
 .band :focus-visible {
@@ -489,8 +661,7 @@
   }
 
   .hero > .wrap,
-  .proofWrap,
-  .bandWrap {
+  .proofWrap {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: 1.5rem;
@@ -498,25 +669,93 @@
   }
 
   .hero > .wrap > :first-child,
-  .proofWrap > :first-child,
-  .bandWrap > :first-child {
+  .proofWrap > :first-child {
     grid-column: 1 / 8;
     padding-right: clamp(1rem, 3vw, 3rem);
   }
 
   .hero > .wrap > :last-child,
-  .proofWrap > :last-child,
-  .bandWrap > :last-child {
+  .proofWrap > :last-child {
     grid-column: 8 / 13;
   }
 
-  .steps {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: var(--ss-space-5);
+  /* Without motion: one row per step, words left, picture right. */
+  .step {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    column-gap: clamp(2rem, 6vw, 6rem);
+    align-items: center;
   }
 
-  .steps li {
-    align-content: start;
+  /* With motion: the section is pinned and the three pictures share one
+     place; LandingMotion swaps them and marks the step being shown. */
+  html[data-motion="on"] .how {
+    display: grid;
+    align-content: center;
+    min-height: 100svh;
+    padding-block: var(--ss-space-7);
+  }
+
+  html[data-motion="on"] .steps {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-rows: repeat(3, auto);
+    column-gap: clamp(2rem, 6vw, 6rem);
+    row-gap: var(--ss-space-6);
+    align-items: center;
+  }
+
+  html[data-motion="on"] .step {
+    display: contents;
+  }
+
+  html[data-motion="on"] .stepText {
+    grid-column: 1;
+    padding-left: var(--ss-space-5);
+  }
+
+  html[data-motion="on"] .step:nth-of-type(1) .stepText {
+    grid-row: 1;
+  }
+
+  html[data-motion="on"] .step:nth-of-type(2) .stepText {
+    grid-row: 2;
+  }
+
+  html[data-motion="on"] .step:nth-of-type(3) .stepText {
+    grid-row: 3;
+  }
+
+  html[data-motion="on"] .panel {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+
+  html[data-motion="on"] .step:not(:nth-of-type(1)) .panel {
+    visibility: hidden;
+  }
+
+  /* Steps not on show keep their words readable; only the number empties. */
+  html[data-motion="on"] .step:not([data-active]) .stepNumber {
+    background: transparent;
+    color: var(--ss-accent);
+  }
+
+  html[data-motion="on"] .progress {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: block;
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--ss-border);
+  }
+
+  html[data-motion="on"] .progress > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ss-accent);
+    transform-origin: top;
   }
 
   .proofWrap .sectionHead {
@@ -529,12 +768,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .frame {
-    animation: none;
-  }
-
   .cta,
-  .bandCta {
+  .source,
+  .stepNumber {
     transition: none;
   }
 }

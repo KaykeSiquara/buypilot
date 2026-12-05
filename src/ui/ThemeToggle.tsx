@@ -53,4 +53,5 @@ export function ThemeToggle({ label }: { label: string }) {
 }
 
 /** Runs in <head> before the body paints, so a saved theme never flashes. */
-export const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.ssTheme=t}catch(e){}`;
+// It also turns the landing's motion on, unless the person asked for less.
+export const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.ssTheme=t}catch(e){}try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.motion="on"}catch(e){}`;
