@@ -4,7 +4,7 @@
 // code, as if a perfect model had written it, must grade perfectly: anything
 // the real model then loses is the model's, not the parser's.
 import type { Generate } from "@/agent/llm";
-import { candidateLines, localModel, matchItem, parseJsonObject, unitPriceOfRow, toExtraction, toNumber, validityDate } from "@/agent/local-model";
+import { candidateLines, draftIsUsable, localModel, matchItem, parseJsonObject, templateDraft, unitPriceOfRow, toExtraction, toNumber, validityDate } from "@/agent/local-model";
 import { buildCases, type EvalCase } from "./cases";
 import { gradeCase, summarise } from "./grade";
 
@@ -72,6 +72,28 @@ describe("reading the local model's answer", () => {
   it("tells a row's unit price from its total", () => {
     expect(unitPriceOfRow("03    Toner compatível CF258A     10    UN   119,00   1.190,00", [119, 1190])).toBe(119);
     expect(unitPriceOfRow("Toner 119,00 ou 2 por 230,00", [119, 230])).toBeNull();
+  });
+
+  it("writes the message itself when the model's draft drops the questions", () => {
+    const looped = `Olá! Tudo bem?
+
+Como você não especificou o número do WhatsApp, usei o padrão.
+
+Obrigado!
+
+Como você não especificou o número do WhatsApp, usei o padrão.`;
+    expect(draftIsUsable(looped, 2)).toBe(false);
+    const good = `Oi! Antes de fechar:
+
+1. O CNPJ está certo?
+2. Até quando vale?
+
+Obrigado!`;
+    expect(draftIsUsable(good, 2)).toBe(true);
+    const request = buildCases()[0]!.request;
+    const draft = templateDraft({ request, brief: "", supplierName: "Bravo Office", channel: "whatsapp", points: ["CNPJ inválido.", "Sem validade."] });
+    expect(draft).toContain(request.requester);
+    expect(draftIsUsable(draft, 2)).toBe(true);
   });
 
   it("only sends the model lines that look like products", () => {

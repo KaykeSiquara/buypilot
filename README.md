@@ -34,7 +34,7 @@ The model reads and writes. Code does everything in between.
 | Split the purchase across suppliers without serious issues | code |
 | Recommend a purchase from those facts | Qwen3.5 0.8B, streamed |
 | Check every money value in the recommendation against the calculation | code |
-| Draft the message to the supplier | Qwen3.5 0.8B |
+| Draft the message to the supplier | Qwen3.5 0.8B; code writes it from the open points if the draft misses one or repeats itself |
 | Send it | a person, after approving |
 
 A 0.8B model reads well enough to pull a price out of a line, and not much

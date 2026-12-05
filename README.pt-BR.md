@@ -34,7 +34,7 @@ O modelo lê e escreve. O código faz tudo o que fica no meio.
 | Dividir a compra entre fornecedores sem pendência grave | código |
 | Recomendar uma compra a partir desses fatos | Qwen3.5 0.8B, em streaming |
 | Conferir cada valor em reais da recomendação contra o cálculo | código |
-| Rascunhar a mensagem ao fornecedor | Qwen3.5 0.8B |
+| Rascunhar a mensagem ao fornecedor | Qwen3.5 0.8B; o código escreve a partir das pendências se o rascunho pular uma ou se repetir |
 | Enviar | uma pessoa, depois de aprovar |
 
 Um modelo de 0.8B lê bem o bastante para tirar um preço de uma linha, e pouco

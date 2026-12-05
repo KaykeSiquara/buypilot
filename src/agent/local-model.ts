@@ -8,7 +8,7 @@
 import { numberAppears } from "@/domain/evidence";
 import type { ExtractedLine, PurchaseRequest, QuoteExtraction, QuoteSource } from "@/domain/types";
 import type { ChatMessage, Generate } from "./llm";
-import type { QuoteModel } from "./model";
+import type { DraftInput, QuoteModel } from "./model";
 
 /** Bump when the prompts or the parsing change, so eval results stay comparable. */
 export const LOCAL_PROMPT_VERSION = "local-v3";
@@ -63,6 +63,19 @@ Regras:
 - Tom cordial e direto, em português do Brasil. WhatsApp: curto e informal. E-mail: com saudação e despedida.
 - Uma pergunta numerada por pendência. Não prometa fechar o pedido. Não invente dados.
 - Responda só com o texto da mensagem.`;
+
+const DRAFT_EXAMPLE_USER = `Comprador: Ana, de Clínica Sorriso.
+Fornecedor: Comercial Lápis & Cia, canal: WhatsApp.
+Pendências:
+- Não cota grampeador de mesa. Este item teria de vir de outro fornecedor.
+- O orçamento não diz até quando vale.`;
+
+const DRAFT_EXAMPLE_ANSWER = `Oi, tudo bem? Aqui é a Ana, da Clínica Sorriso. Antes de fechar, queria confirmar:
+
+1. Vocês conseguem cotar também o grampeador de mesa?
+2. Até quando vale o orçamento?
+
+Obrigada!`;
 
 const MONEY = /\d,\d{2}\b|R\$\s*\d/;
 const NOT_ITEM = /frete|total|subtotal|desconto|pagamento|parcel|boleto|\bpix\b|cnpj|validade|v[áa]lid|entreg|prazo|gr[áa]tis|acima de/i;
@@ -188,20 +201,42 @@ export function localModel(generate: Generate): QuoteModel {
       const text = await generate(
         [
           { role: "system", content: DRAFT_SYSTEM },
+          { role: "user", content: DRAFT_EXAMPLE_USER },
+          { role: "assistant", content: DRAFT_EXAMPLE_ANSWER },
           {
             role: "user",
             content: `Comprador: ${input.request.requester}, de ${input.request.company}.
-Fornecedor: ${input.supplierName}, canal: ${input.channel}.
+Fornecedor: ${input.supplierName}, canal: ${input.channel === "whatsapp" ? "WhatsApp" : "e-mail"}.
 Pendências:
 ${input.points.map((p) => `- ${p}`).join("\n")}`,
           },
         ],
         { maxTokens: 350, signal, repetitionPenalty: 1.05 },
       );
-      if (!text.trim()) throw new Error("O modelo não devolveu a mensagem.");
-      return text.trim();
+      // A 0.8B model sometimes drops the questions or loops on one paragraph; then code writes it.
+      return draftIsUsable(text, input.points.length) ? text.trim() : templateDraft(input);
     },
   };
+}
+
+/** A draft that numbers one question per point and does not repeat a paragraph. */
+export function draftIsUsable(text: string, points: number): boolean {
+  const paragraphs = text
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (!paragraphs.length || new Set(paragraphs).size < paragraphs.length) return false;
+  for (let n = 1; n <= points; n++) if (!new RegExp(`(^|\\n)\\s*${n}[.)]\\s`).test(text)) return false;
+  return true;
+}
+
+/** The message written by code from the points, for when the model's draft is not usable. */
+export function templateDraft(input: DraftInput): string {
+  const { requester, company } = input.request;
+  const list = input.points.map((p, i) => `${i + 1}. ${p}`).join("\n");
+  return input.channel === "whatsapp"
+    ? `Oi, tudo bem? Aqui é ${requester}, da ${company}. Antes de fechar o pedido, pode me confirmar estes pontos?\n\n${list}\n\nObrigado!`
+    : `Olá, equipe ${input.supplierName},\n\nAqui é ${requester}, da ${company}. Antes de fechar o pedido, preciso confirmar estes pontos do orçamento:\n\n${list}\n\nFico no aguardo.\n\nAtenciosamente,\n${requester}`;
 }
 
 /** Turns the callback-style generator into the text stream the pipeline reads. */
