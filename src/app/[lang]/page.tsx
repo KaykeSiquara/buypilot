@@ -219,18 +219,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
               <h2 id="how-heading" className={styles.sectionTitle}>
                 {t("Como funciona, em três passos", "How it works, in three steps")}
               </h2>
-              {/* Desktop with motion only: says the steps move with the scroll, and which one is on show. */}
-              <p className={styles.scrollHint} data-scroll-hint aria-hidden="true">
-                <span className={styles.hintCue}>
-                  <span className={styles.mouse}>
-                    <span />
-                  </span>
-                  {t("Role a página para avançar", "Scroll to move through them")}
-                </span>
-                <span className={styles.stepCount}>
-                  {t("Passo", "Step")} <strong data-step-count>1</strong> {t("de", "of")} {steps.length}
-                </span>
-              </p>
+              {/* Desktop with motion only: a quiet sign that the steps move with the scroll. */}
+              <span className={styles.scrollCue} data-scroll-hint aria-hidden="true" />
             </div>
             <div className={styles.steps}>
               <span className={styles.progress} aria-hidden="true">

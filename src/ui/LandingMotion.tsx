@@ -7,8 +7,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 // The landing's motion, all of it opt-in through data attributes:
 // - [data-enter]: the first screen comes in once, in order, on load;
 // - [data-steps]: on desktop the steps play as one pinned screen, the
-//   picture changing with the step ([data-step], [data-step-panel]), a
-//   counter ([data-step-count]) and a hint to keep scrolling ([data-scroll-hint]);
+//   picture changing with the step ([data-step], [data-step-panel]) and a
+//   quiet cue to keep scrolling ([data-scroll-hint]);
 // - [data-count]: a figure counts up the first time it is seen.
 // THEME_SCRIPT sets html[data-motion="on"] only when the person has not
 // asked for reduced motion; without it nothing here moves.
@@ -55,12 +55,10 @@ export function LandingMotion() {
       const steps = gsap.utils.toArray<HTMLElement>("[data-step]", section);
       const panels = gsap.utils.toArray<HTMLElement>("[data-step-panel]", section);
       const progress = section.querySelector<HTMLElement>("[data-step-progress]");
-      const counts = section.querySelectorAll<HTMLElement>("[data-step-count]");
       const hint = section.querySelector<HTMLElement>("[data-scroll-hint]");
       const last = panels.length - 1;
       const mark = (at: number) => {
         steps.forEach((s, i) => s.toggleAttribute("data-active", i === at));
-        counts.forEach((c) => (c.textContent = String(at + 1)));
       };
       mark(0);
       gsap.set(panels.slice(1), { autoAlpha: 0, y: 40 });

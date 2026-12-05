@@ -285,7 +285,7 @@
   margin-bottom: clamp(2rem, 5vw, 3rem);
 }
 
-.scrollHint {
+.scrollCue {
   display: none;
 }
 
@@ -692,70 +692,40 @@
 
   /* With motion: the section is pinned and the three pictures share one
      place; LandingMotion swaps them and marks the step being shown. */
-  html[data-motion="on"] .howHead {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ss-space-4);
-  }
-
-  html[data-motion="on"] .scrollHint {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ss-space-3);
-    margin: 0;
-    padding: var(--ss-space-2) var(--ss-space-4) var(--ss-space-2) var(--ss-space-3);
-    border: 1px solid var(--ss-border);
-    border-radius: var(--ss-radius-full);
-    background: var(--ss-surface);
-    font-size: var(--ss-font-size-sm);
-    font-weight: 600;
-  }
-
-  .hintCue {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ss-space-2);
-  }
-
-  .scrollHint[data-done] .hintCue {
-    display: none;
-  }
-
-  /* A mouse with its wheel rolling: the sign for "scroll". */
-  .mouse {
-    position: relative;
-    width: 1.125rem;
-    height: 1.75rem;
-    border: 2px solid currentColor;
-    border-radius: var(--ss-radius-full);
-  }
-
-  .mouse > span {
+  /* A quiet sign that the steps move with the scroll: a short line with a
+     light running down it, gone once the last step is on show. */
+  html[data-motion="on"] .scrollCue {
     position: absolute;
-    top: 0.3rem;
+    bottom: var(--ss-space-6);
     left: 50%;
-    width: 3px;
-    height: 0.4rem;
-    margin-left: -1.5px;
-    border-radius: 2px;
+    display: block;
+    width: 2px;
+    height: 3rem;
+    margin-left: -1px;
+    overflow: hidden;
+    border-radius: 1px;
+    background: var(--ss-border);
+    transition: opacity var(--ss-motion-duration-slow) var(--ss-motion-easing-standard);
+  }
+
+  html[data-motion="on"] .scrollCue::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 50%;
+    border-radius: inherit;
     background: var(--ss-accent);
-    animation: scroll-wheel 1.6s ease-in-out infinite;
+    animation: scroll-cue 2.2s var(--ss-motion-easing-standard) infinite;
   }
 
-  .stepCount {
-    padding-left: var(--ss-space-3);
-    border-left: 1px solid var(--ss-border);
-    color: var(--ss-text-muted);
-    font-weight: 400;
-  }
-
-  .stepCount strong {
-    color: var(--ss-text);
+  html[data-motion="on"] .scrollCue[data-done] {
+    opacity: 0;
   }
 
   html[data-motion="on"] .how {
+    position: relative;
     display: grid;
     align-content: center;
     min-height: 100svh;
@@ -860,18 +830,13 @@
   }
 }
 
-@keyframes scroll-wheel {
+@keyframes scroll-cue {
   0% {
-    opacity: 1;
-    transform: translateY(0);
+    transform: translateY(-100%);
   }
 
-  70% {
-    opacity: 0;
-    transform: translateY(0.5rem);
-  }
-
+  75%,
   100% {
-    opacity: 0;
+    transform: translateY(200%);
   }
 }
