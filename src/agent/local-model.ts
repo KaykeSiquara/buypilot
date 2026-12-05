@@ -11,35 +11,45 @@ import type { ChatMessage, Generate } from "./llm";
 import type { QuoteModel } from "./model";
 
 /** Bump when the prompts or the parsing change, so eval results stay comparable. */
-export const LOCAL_PROMPT_VERSION = "local-v2";
+export const LOCAL_PROMPT_VERSION = "local-v3";
 
-const EXTRACT_SYSTEM = `Você lê orçamentos de fornecedores para o setor de compras de uma pequena empresa brasileira e responde só com um objeto JSON, sem texto antes ou depois.
+// A 0.8B model loses its place in one long JSON answer: it leaves arrays open
+// and runs into the token limit. So the reading is split into small questions.
+// Code finds the lines that look like products and matches each to an ordered
+// item by the words they share; the model is asked about a line only when code
+// cannot tell (no shared word, a tie, more than one price). One more call
+// reads the terms of the quote.
+
+const LINE_SYSTEM = `Você liga uma linha de um orçamento de fornecedor a um item do pedido de compra. Responda só com um objeto JSON, sem texto antes ou depois:
+{"pedido": o id do item do pedido que a linha cota, ou null se a linha não cota nenhum deles, "preco": o preço de uma unidade do fornecedor em reais, como número (289.9 para R$ 289,90)}`;
+
+const LINE_EXAMPLES: ChatMessage[] = [
+  { role: "user", content: "Itens do pedido:\n- a1: Caneta esferográfica azul (100 un)\n- a2: Grampeador de mesa (5 un)\n\nLinha:\nCaneta azul BIC cx c/ 50 un - 2 cx - R$ 42,50 a caixa" },
+  { role: "assistant", content: '{"pedido":"a1","preco":42.5}' },
+  { role: "user", content: "Itens do pedido:\n- a1: Caneta esferográfica azul (100 un)\n- a2: Grampeador de mesa (5 un)\n\nLinha:\nMouse sem fio Logitech R$ 39,90 cada" },
+  { role: "assistant", content: '{"pedido":null,"preco":39.9}' },
+];
+
+const TERMS_SYSTEM = `Você lê as condições de um orçamento de fornecedor para o setor de compras de uma pequena empresa brasileira e responde só com um objeto JSON, sem texto antes ou depois.
 
 Campos:
 - "fornecedor": nome da empresa que enviou o orçamento.
-- "itens": um por produto cotado, com "pedido" (o id do item do pedido que ele atende, ou null), "descricao", "quantidade" (quantas unidades do fornecedor, ou null), "unidade" (como o fornecedor escreveu: cx, resma, un, kg, pct), "por_embalagem" (quantas unidades do pedido cabem em uma unidade do fornecedor: 10 para caixa com 10 resmas; 1 se forem iguais) e "preco" (preço de uma unidade do fornecedor, em reais, como número: 289.9 para R$ 289,90).
 - "frete": valor do frete em reais; 0 se grátis; null se não diz.
 - "frete_gratis_acima": valor do pedido a partir do qual o frete é grátis, ou null.
 - "pagamento": condição de pagamento em poucas palavras.
 - "dias_pagamento": dias até o pagamento; 0 se à vista; null se não diz.
 - "desconto_a_vista": desconto em % para pagamento à vista, ou null.
 - "entrega_dias": prazo de entrega em dias, ou null.
-- "dias_uteis": true se o prazo é em dias úteis, false se corridos, null se não diz.
 - "validade": a data de validade como está escrita (20/12/2026) ou o prazo ("10 dias"), ou null.
-- "conferir": lista do que o comprador deveria confirmar antes de fechar.
 
 Não calcule nem arredonde. Se algo não está escrito no orçamento, use null.`;
 
-const EXAMPLE_USER = `Itens do pedido:
-- a1: Caneta esferográfica azul (100 un)
-- a2: Grampeador de mesa (5 un)
-
-Orçamento:
+const TERMS_EXAMPLE_USER = `Orçamento:
 Olá! Caneta azul BIC cx c/ 50 un - 2 cx - R$ 42,50 a caixa. Grampeador não temos.
 Frete grátis acima de R$ 300,00, abaixo disso R$ 25,00. Pix à vista com 5% de desconto ou boleto 30 dias. Entrego em 4 dias úteis. Validade 7 dias.
 Comercial Lápis & Cia`;
 
-const EXAMPLE_ANSWER = `{"fornecedor":"Comercial Lápis & Cia","itens":[{"pedido":"a1","descricao":"Caneta azul BIC, caixa com 50","quantidade":2,"unidade":"cx","por_embalagem":50,"preco":42.5}],"frete":25,"frete_gratis_acima":300,"pagamento":"boleto 30 dias ou Pix à vista com 5% de desconto","dias_pagamento":30,"desconto_a_vista":5,"entrega_dias":4,"dias_uteis":true,"validade":"7 dias","conferir":["O grampeador não foi cotado."]}`;
+const TERMS_EXAMPLE_ANSWER = `{"fornecedor":"Comercial Lápis & Cia","frete":25,"frete_gratis_acima":300,"pagamento":"boleto 30 dias ou Pix à vista com 5% de desconto","dias_pagamento":30,"desconto_a_vista":5,"entrega_dias":4,"validade":"7 dias"}`;
 
 const RECOMMEND_SYSTEM = `Você ajuda o comprador de uma pequena empresa a decidir entre orçamentos. Você recebe os fatos já calculados.
 Regras:
@@ -54,34 +64,117 @@ Regras:
 - Uma pergunta numerada por pendência. Não prometa fechar o pedido. Não invente dados.
 - Responda só com o texto da mensagem.`;
 
-export function extractMessages(request: PurchaseRequest, source: QuoteSource): ChatMessage[] {
-  const items = request.items.map((i) => `- ${i.id}: ${i.description} (${i.quantity} ${i.unit})`).join("\n");
+const MONEY = /\d,\d{2}\b|R\$\s*\d/;
+const NOT_ITEM = /frete|total|subtotal|desconto|pagamento|parcel|boleto|\bpix\b|cnpj|validade|v[áa]lid|entreg|prazo|gr[áa]tis|acima de/i;
+
+/** Lines of the quote that carry a price and are not about freight, totals, payment or terms. */
+export function candidateLines(source: string): string[] {
+  return linesOf(source).filter((l) => MONEY.test(l) && !NOT_ITEM.test(l));
+}
+
+/** The money values written in a line, as numbers. */
+function pricesIn(line: string): number[] {
+  return [...line.matchAll(/(?<![\d.,])\d+(?:\.\d{3})*,\d{2}\b|R\$\s*\d+(?:[.,]\d+)*/g)].map((m) => toNumber(m[0])).filter((n): n is number => n !== null && n > 0);
+}
+
+/**
+ * The unit price of a table row that also has the row total: the price that,
+ * times a quantity written in the row, gives another price in it.
+ */
+export function unitPriceOfRow(line: string, prices: readonly number[]): number | null {
+  const counts = new Set([...line.matchAll(/(?<![\d.,])\d+(?![\d.,])/g)].map((m) => Number(m[0])).filter((n) => n > 1));
+  for (const unit of prices)
+    for (const total of prices) if (total > unit && counts.has(Math.round(total / unit)) && Math.abs(total - unit * Math.round(total / unit)) < 0.01) return unit;
+  return null;
+}
+
+const UNIT = /\b(caixas?|cx|resmas?|pacotes?|pct|fardos?|kg|unidades?|un)\b/i;
+const unitOf = (line: string) => {
+  const u = UNIT.exec(line)?.[1]?.toLowerCase() ?? "un";
+  return u.startsWith("caixa") ? "cx" : u.startsWith("pacote") ? "pct" : u.startsWith("unidade") ? "un" : u.replace(/s$/, "");
+};
+
+const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const GENERIC = new Set(["com", "para", "sem", "caixa", "pacote", "unidade", "unidades", "resma", "resmas", "branco"]);
+
+/** The words of an item's description worth looking for: "a4" and "58a" count, "de" and "500" do not. */
+function keyWords(description: string): string[] {
+  return plain(description)
+    .split(/[^a-z0-9]+/)
+    .filter((w) => !GENERIC.has(w) && !/^\d+$/.test(w) && (w.length >= 3 || (/\d/.test(w) && /[a-z]/.test(w))));
+}
+
+/**
+ * The ordered item a line quotes, by the words they share: undefined when no
+ * item shares a word or two share as many, so the model is asked instead.
+ */
+export function matchItem(line: string, request: PurchaseRequest): string | undefined {
+  // A chat line starts with "[03/12/2026 10:10] Sender:"; the sender's name is not the product.
+  const body = ` ${plain(line.replace(/^\[[^\]]*\]\s*[^:]{1,40}:\s*/, "")).replace(/[^a-z0-9]+/g, " ")} `;
+  // Short words must stand alone; longer ones may differ at the end ("ergonômica", "grãos").
+  const has = (w: string) => (w.length < 4 ? body.includes(` ${w} `) : body.includes(w.slice(0, Math.max(4, w.length - 2))));
+  const scored = request.items.map((i) => ({ id: i.id, hits: keyWords(i.description).filter(has).length })).sort((a, b) => b.hits - a.hits);
+  const [best, next] = scored;
+  return best && best.hits > 0 && best.hits > (next?.hits ?? 0) ? best.id : undefined;
+}
+
+const itemList = (request: PurchaseRequest) => request.items.map((i) => `- ${i.id}: ${i.description} (${i.quantity} ${i.unit})`).join("\n");
+
+export function lineMessages(request: PurchaseRequest, line: string): ChatMessage[] {
+  return [{ role: "system", content: LINE_SYSTEM }, ...LINE_EXAMPLES, { role: "user", content: `Itens do pedido:\n${itemList(request)}\n\nLinha:\n${line}` }];
+}
+
+export function termsMessages(source: QuoteSource): ChatMessage[] {
   return [
-    { role: "system", content: EXTRACT_SYSTEM },
-    { role: "user", content: EXAMPLE_USER },
-    { role: "assistant", content: EXAMPLE_ANSWER },
-    { role: "user", content: `Itens do pedido:\n${items}\n\nOrçamento:\n${source.text}` },
+    { role: "system", content: TERMS_SYSTEM },
+    { role: "user", content: TERMS_EXAMPLE_USER },
+    { role: "assistant", content: TERMS_EXAMPLE_ANSWER },
+    { role: "user", content: `Orçamento:\n${source.text}` },
   ];
 }
 
+/** What the buyer should confirm, from what the quote leaves out. */
+function doubtsOf(x: QuoteExtraction): string[] {
+  const out: string[] = [];
+  if (x.delivery.days !== null && x.delivery.businessDays === null) out.push("O prazo de entrega não diz se é em dias úteis ou corridos.");
+  if (!x.validUntil.date) out.push("O orçamento não diz até quando vale.");
+  return out;
+}
+
 export function localModel(generate: Generate): QuoteModel {
+  /** One answer as JSON, asking once more if the first is not. */
+  async function ask(messages: ChatMessage[], maxTokens: number, signal: AbortSignal) {
+    const raw = await generate(messages, { maxTokens, signal });
+    const parsed = parseJsonObject(raw);
+    if (parsed || signal.aborted) return parsed;
+    const again = await generate([...messages, { role: "assistant", content: raw }, { role: "user", content: "Isso não é um JSON válido. Responda só com o objeto JSON." }], {
+      maxTokens,
+      signal,
+    });
+    return parseJsonObject(again);
+  }
+
   return {
     mode: "local",
 
     async extract(request, source, signal) {
-      const messages = extractMessages(request, source);
-      let raw = await generate(messages, { maxTokens: 700, signal });
-      let parsed = parseJsonObject(raw);
-      if (!parsed && !signal.aborted) {
-        // One more try, told what went wrong.
-        raw = await generate([...messages, { role: "assistant", content: raw }, { role: "user", content: "Isso não é um JSON válido. Responda só com o objeto JSON." }], {
-          maxTokens: 700,
-          signal,
-        });
-        parsed = parseJsonObject(raw);
+      const itens: Record<string, unknown>[] = [];
+      for (const line of candidateLines(source.text)) {
+        const matched = matchItem(line, request);
+        const prices = pricesIn(line);
+        const known = prices.length === 1 ? prices[0]! : unitPriceOfRow(line, prices);
+        // Code settles the line when it shares words with one item and its unit price is clear.
+        const answer = matched && known !== null ? null : await ask(lineMessages(request, line), 40, signal);
+        const said = toNumber(answer?.preco);
+        // The price must be one the line holds; code's reading of the line wins.
+        const preco = known ?? (said !== null && prices.includes(said) ? said : null);
+        if (preco === null) continue;
+        itens.push({ pedido: matched ?? answer?.pedido ?? null, descricao: line, quantidade: null, unidade: unitOf(line), preco });
       }
-      if (!parsed) throw new Error(`A leitura de ${source.label} não veio no formato esperado.`);
-      return toExtraction(parsed, request, source);
+      const terms = await ask(termsMessages(source), 220, signal);
+      if (!terms) throw new Error(`A leitura de ${source.label} não veio no formato esperado.`);
+      const extraction = toExtraction({ ...terms, itens }, request, source);
+      return { ...extraction, uncertainties: doubtsOf(extraction) };
     },
 
     async *recommend(_request, brief, signal) {

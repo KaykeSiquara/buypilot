@@ -3,7 +3,8 @@
 // picks the line each value came from. Feeding every answer key through that
 // code, as if a perfect model had written it, must grade perfectly: anything
 // the real model then loses is the model's, not the parser's.
-import { parseJsonObject, toExtraction, toNumber, validityDate } from "@/agent/local-model";
+import type { Generate } from "@/agent/llm";
+import { candidateLines, localModel, matchItem, parseJsonObject, unitPriceOfRow, toExtraction, toNumber, validityDate } from "@/agent/local-model";
 import { buildCases, type EvalCase } from "./cases";
 import { gradeCase, summarise } from "./grade";
 
@@ -40,6 +41,41 @@ describe("reading the local model's answer", () => {
     const misses = grades.flatMap((g) => [...g.fields.filter((f) => !f.ok).map((f) => `${g.id} ${f.field}`), ...g.hallucinations.map((h) => `${g.id} ${h}`)]);
     expect(misses).toEqual([]);
     expect(summarise(grades).failures).toEqual([]);
+  });
+
+  it("grades perfectly when the model answers every small question right", async () => {
+    const flat = (s: string) => s.replace(/\s+/g, " ");
+    const grades = [];
+    for (const c of buildCases()) {
+      const answer = perfectAnswer(c);
+      // Answers a line question from the answer key, and the terms question with the key's terms.
+      const generate: Generate = async (messages) => {
+        if (messages[0]!.content.startsWith("Você liga")) {
+          const line = flat(messages.at(-1)!.content.split("Linha:\n")[1]!);
+          const want = c.expected.lines.find((l) => line.includes(flat(l.evidence)));
+          return JSON.stringify(want ? { pedido: want.requestItemId, preco: want.unitPrice } : { pedido: null, preco: null });
+        }
+        return JSON.stringify({ ...answer, itens: undefined, conferir: undefined });
+      };
+      grades.push(gradeCase(c, await localModel(generate).extract(c.request, c.source, new AbortController().signal)));
+    }
+    const misses = grades.flatMap((g) => [...g.fields.filter((f) => !f.ok).map((f) => `${g.id} ${f.field}`), ...g.hallucinations.map((h) => `${g.id} ${h}`)]);
+    expect(misses).toEqual([]);
+  });
+
+  it("matches a line to an item by shared words, not by the sender's name", () => {
+    const c = buildCases().find((x) => x.request.items.some((i) => i.id === "i-cafe") && x.request.items.some((i) => i.id === "i-detergente"))!;
+    expect(matchItem("[01/12/2026 10:02] Grão de: detergente 500ml sai 3,55", c.request)).toBe("i-detergente");
+    expect(matchItem("[01/12/2026 10:05] Grão de: tb tenho clips galvanizado 6,07", c.request)).toBeUndefined();
+  });
+
+  it("tells a row's unit price from its total", () => {
+    expect(unitPriceOfRow("03    Toner compatível CF258A     10    UN   119,00   1.190,00", [119, 1190])).toBe(119);
+    expect(unitPriceOfRow("Toner 119,00 ou 2 por 230,00", [119, 230])).toBeNull();
+  });
+
+  it("only sends the model lines that look like products", () => {
+    expect(candidateLines("Papel A4 cx c/ 10 resmas R$ 289,90\nFrete R$ 45,00\nTotal R$ 334,90\nValidade 10 dias")).toEqual(["Papel A4 cx c/ 10 resmas R$ 289,90"]);
   });
 
   it("still flags a price the quote does not contain", () => {

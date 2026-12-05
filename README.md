@@ -24,7 +24,8 @@ The model reads and writes. Code does everything in between.
 
 | Step | Who does it |
 | --- | --- |
-| Read the values out of each quote | Qwen3.5 0.8B, as JSON |
+| Pick the lines of each quote that look like products, and match each to an ordered item by the words they share | code |
+| Settle the lines code cannot (no shared word, a tie, two prices); read the terms: supplier, freight, payment, delivery, validity | Qwen3.5 0.8B, one small JSON answer per question |
 | Turn them into a typed record: find the CNPJ, the line each value came from, pack sizes, quantities, validity dates | code |
 | Find every cited passage in the original text | code |
 | Validate CNPJ check digits | code |
@@ -38,8 +39,11 @@ The model reads and writes. Code does everything in between.
 
 A 0.8B model reads well enough to pull a price out of a line, and not much
 more: left alone it copies the price into the pack size, writes 0 where a quote
-says nothing and invents quantities. So it is asked only for the values, and
-code checks each one against the text. A pack size counts only if the item's
+says nothing and invents quantities. Asked for the whole quote as one JSON
+object, it left arrays open and ran out of tokens on 38 of 83 quotes. So code
+does what it can check, and the model answers small questions about the rest,
+one at a time. Each answer is checked against the text: a price counts only
+if the line holds it. A pack size counts only if the item's
 line says "caixa com 10" or "cx c/ 24", a quantity only if the line writes it
 as one ("4 cx", "x13", the quantity column of a table), a validity date only
 if the quote has a line about validity. What the model wrote that the quote does not support is dropped or
@@ -147,7 +151,11 @@ the model's.
 
 | Prompt | Model | Fields | Hallucination | Risk recall | Risk precision | p50 latency |
 | --- | --- | --- | --- | --- | --- | --- |
-| local-v2 | Qwen3.5 0.8B (q4, CPU, 4 threads) | EVAL_PENDING | | | | |
+| local-v2 | Qwen3.5 0.8B (q4, CPU, 4 threads) | 61.5% | 4.8% | 40.8% | 77.8% | 49.9 s |
+| local-v3 | Qwen3.5 0.8B (q4, CPU, 4 threads) | EVAL_PENDING | | | | |
+
+local-v2 asked for the whole quote in one JSON answer; 38 of the 83 came back
+unreadable and count as zero. local-v3 asks the model only what code cannot settle.
 
 ## Stack
 

@@ -28,12 +28,21 @@ export function loadBrowserModel(onProgress?: (loaded: number, total: number) =>
       if (m.type === "progress") progressListeners.forEach((listener) => listener(m.loaded, m.total));
       else if (m.type === "ready") {
         w.removeEventListener("message", onMessage);
+        w.removeEventListener("error", onError);
         resolve(m.device);
       } else if (m.type === "error" && m.id === undefined) {
         w.removeEventListener("message", onMessage);
         reject(new Error(m.message));
       }
     };
+    // The worker's own script failed to load: say so instead of waiting forever.
+    const onError = () => {
+      w.removeEventListener("message", onMessage);
+      // A worker that never started cannot be reused; the next try makes a new one.
+      worker = null;
+      reject(new Error("O navegador não conseguiu iniciar o modelo. Recarregue a página e tente de novo."));
+    };
+    w.addEventListener("error", onError, { once: true });
     w.addEventListener("message", onMessage);
     send({ type: "load" });
   });

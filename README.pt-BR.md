@@ -24,7 +24,8 @@ O modelo lê e escreve. O código faz tudo o que fica no meio.
 
 | Etapa | Quem faz |
 | --- | --- |
-| Ler os valores de cada orçamento | Qwen3.5 0.8B, em JSON |
+| Separar as linhas de cada orçamento que parecem produtos e ligar cada uma a um item do pedido pelas palavras em comum | código |
+| Resolver as linhas que o código não resolve (nenhuma palavra em comum, empate, dois preços); ler as condições: fornecedor, frete, pagamento, entrega, validade | Qwen3.5 0.8B, uma resposta curta em JSON por pergunta |
 | Transformar em registro tipado: achar o CNPJ, a linha de onde saiu cada valor, o tamanho da embalagem, a quantidade, a data de validade | código |
 | Achar cada trecho citado no texto original | código |
 | Validar os dígitos do CNPJ | código |
@@ -38,8 +39,11 @@ O modelo lê e escreve. O código faz tudo o que fica no meio.
 
 Um modelo de 0.8B lê bem o bastante para tirar um preço de uma linha, e pouco
 mais que isso: sozinho, ele copia o preço no tamanho da embalagem, escreve 0
-onde o orçamento não diz nada e inventa quantidades. Por isso ele só devolve os
-valores, e o código confere cada um contra o texto. O tamanho da embalagem só
+onde o orçamento não diz nada e inventa quantidades. Quando pedimos o orçamento
+inteiro num único JSON, ele deixou listas abertas e estourou o limite de tokens
+em 38 de 83 orçamentos. Por isso o código faz o que consegue conferir, e o
+modelo responde perguntas pequenas sobre o resto, uma de cada vez. Cada
+resposta é conferida contra o texto: um preço só vale se estiver na linha. O tamanho da embalagem só
 vale se a linha do item disser "caixa com 10" ou "cx c/ 24"; a quantidade, se a
 linha a escrever como quantidade ("4 cx", "x13", a coluna de uma tabela); a
 validade, se o orçamento tiver uma linha sobre validade. O que o modelo
@@ -148,7 +152,11 @@ tivesse escrito, tira nota máxima: o que o modelo real perder é dele.
 
 | Prompt | Modelo | Campos | Alucinação | Cobertura de riscos | Precisão de riscos | Latência p50 |
 | --- | --- | --- | --- | --- | --- | --- |
-| local-v2 | Qwen3.5 0.8B (q4, CPU, 4 threads) | EVAL_PENDING | | | | |
+| local-v2 | Qwen3.5 0.8B (q4, CPU, 4 threads) | 61,5% | 4,8% | 40,8% | 77,8% | 49,9 s |
+| local-v3 | Qwen3.5 0.8B (q4, CPU, 4 threads) | EVAL_PENDING | | | | |
+
+A local-v2 pedia o orçamento inteiro num único JSON; 38 dos 83 voltaram
+ilegíveis e contam como zero. A local-v3 só pergunta ao modelo o que o código não resolve.
 
 ## Tecnologias
 
