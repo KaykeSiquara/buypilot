@@ -8,7 +8,7 @@ frete normalizados, aponta o que o comprador precisa conferir (CNPJ inválido,
 preço muito longe dos outros, fornecedor que não cobre a quantidade) e rascunha
 a mensagem ao fornecedor. Nada é enviado sem a aprovação de uma pessoa.
 
-Dá para testar em **[s-buypilot.vercel.app/demo](https://s-buypilot.vercel.app/demo)**,
+Dá para testar em **[buypilot-app.vercel.app/demo](https://buypilot-app.vercel.app/demo)**,
 com orçamentos fictícios, de dois jeitos:
 
 - **Demonstração:** respostas prontas, escritas para estes orçamentos, tocadas

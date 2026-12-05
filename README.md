@@ -8,7 +8,7 @@ freight normalised, flags what a buyer should check (an invalid CNPJ, a price
 far from the others, a supplier who can't cover the quantity) and drafts the
 message to the supplier. Nothing is sent until a person approves it.
 
-Try it at **[s-buypilot.vercel.app/demo](https://s-buypilot.vercel.app/demo)**,
+Try it at **[buypilot-app.vercel.app/demo](https://buypilot-app.vercel.app/demo)**,
 on fictional quotes, in one of two ways:
 
 - **Demo:** prepared answers written for these quotes, replayed at the pace of
