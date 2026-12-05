@@ -281,8 +281,12 @@
   scroll-margin-top: var(--ss-space-4);
 }
 
-.how .sectionTitle {
+.howHead {
   margin-bottom: clamp(2rem, 5vw, 3rem);
+}
+
+.scrollHint {
+  display: none;
 }
 
 .steps {
@@ -688,6 +692,69 @@
 
   /* With motion: the section is pinned and the three pictures share one
      place; LandingMotion swaps them and marks the step being shown. */
+  html[data-motion="on"] .howHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ss-space-4);
+  }
+
+  html[data-motion="on"] .scrollHint {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ss-space-3);
+    margin: 0;
+    padding: var(--ss-space-2) var(--ss-space-4) var(--ss-space-2) var(--ss-space-3);
+    border: 1px solid var(--ss-border);
+    border-radius: var(--ss-radius-full);
+    background: var(--ss-surface);
+    font-size: var(--ss-font-size-sm);
+    font-weight: 600;
+  }
+
+  .hintCue {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ss-space-2);
+  }
+
+  .scrollHint[data-done] .hintCue {
+    display: none;
+  }
+
+  /* A mouse with its wheel rolling: the sign for "scroll". */
+  .mouse {
+    position: relative;
+    width: 1.125rem;
+    height: 1.75rem;
+    border: 2px solid currentColor;
+    border-radius: var(--ss-radius-full);
+  }
+
+  .mouse > span {
+    position: absolute;
+    top: 0.3rem;
+    left: 50%;
+    width: 3px;
+    height: 0.4rem;
+    margin-left: -1.5px;
+    border-radius: 2px;
+    background: var(--ss-accent);
+    animation: scroll-wheel 1.6s ease-in-out infinite;
+  }
+
+  .stepCount {
+    padding-left: var(--ss-space-3);
+    border-left: 1px solid var(--ss-border);
+    color: var(--ss-text-muted);
+    font-weight: 400;
+  }
+
+  .stepCount strong {
+    color: var(--ss-text);
+  }
+
   html[data-motion="on"] .how {
     display: grid;
     align-content: center;
@@ -699,7 +766,7 @@
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
     grid-template-rows: repeat(3, auto);
     column-gap: clamp(2rem, 6vw, 6rem);
-    row-gap: var(--ss-space-6);
+    row-gap: var(--ss-space-3);
     align-items: center;
   }
 
@@ -709,7 +776,25 @@
 
   html[data-motion="on"] .stepText {
     grid-column: 1;
-    padding-left: var(--ss-space-5);
+    margin-left: var(--ss-space-5);
+    padding: var(--ss-space-4) var(--ss-space-5);
+    border: 1px solid transparent;
+    border-radius: var(--ss-radius-lg);
+    transition:
+      background-color var(--ss-motion-duration-slow) var(--ss-motion-easing-standard),
+      border-color var(--ss-motion-duration-slow) var(--ss-motion-easing-standard),
+      box-shadow var(--ss-motion-duration-slow) var(--ss-motion-easing-standard);
+  }
+
+  /* The step on show stands out as a card; the others step back in colour, not in contrast. */
+  html[data-motion="on"] .step[data-active] .stepText {
+    border-color: var(--ss-border);
+    background: var(--ss-surface);
+    box-shadow: 0 16px 32px -24px rgb(0 0 0 / 0.35);
+  }
+
+  html[data-motion="on"] .step:not([data-active]) .stepTitle {
+    color: var(--ss-text-muted);
   }
 
   html[data-motion="on"] .step:nth-of-type(1) .stepText {
@@ -772,5 +857,21 @@
   .source,
   .stepNumber {
     transition: none;
+  }
+}
+
+@keyframes scroll-wheel {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  70% {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+
+  100% {
+    opacity: 0;
   }
 }

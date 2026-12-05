@@ -7,7 +7,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 // The landing's motion, all of it opt-in through data attributes:
 // - [data-enter]: the first screen comes in once, in order, on load;
 // - [data-steps]: on desktop the steps play as one pinned screen, the
-//   picture changing with the step ([data-step], [data-step-panel]);
+//   picture changing with the step ([data-step], [data-step-panel]), a
+//   counter ([data-step-count]) and a hint to keep scrolling ([data-scroll-hint]);
 // - [data-count]: a figure counts up the first time it is seen.
 // THEME_SCRIPT sets html[data-motion="on"] only when the person has not
 // asked for reduced motion; without it nothing here moves.
@@ -54,8 +55,13 @@ export function LandingMotion() {
       const steps = gsap.utils.toArray<HTMLElement>("[data-step]", section);
       const panels = gsap.utils.toArray<HTMLElement>("[data-step-panel]", section);
       const progress = section.querySelector<HTMLElement>("[data-step-progress]");
+      const counts = section.querySelectorAll<HTMLElement>("[data-step-count]");
+      const hint = section.querySelector<HTMLElement>("[data-scroll-hint]");
       const last = panels.length - 1;
-      const mark = (at: number) => steps.forEach((s, i) => s.toggleAttribute("data-active", i === at));
+      const mark = (at: number) => {
+        steps.forEach((s, i) => s.toggleAttribute("data-active", i === at));
+        counts.forEach((c) => (c.textContent = String(at + 1)));
+      };
       mark(0);
       gsap.set(panels.slice(1), { autoAlpha: 0, y: 40 });
       const tl = gsap.timeline({
@@ -67,14 +73,21 @@ export function LandingMotion() {
           end: () => `+=${last * window.innerHeight * 0.9}`,
           scrub: 0.6,
           snap: { snapTo: 1 / last, duration: { min: 0.2, max: 0.5 }, ease: "power1.inOut" },
-          onUpdate: (self) => mark(Math.round(self.progress * last)),
+          onUpdate: (self) => {
+            mark(Math.round(self.progress * last));
+            // The hint has done its job once the person scrolls through.
+            hint?.toggleAttribute("data-done", self.progress > 0.92);
+          },
         },
       });
       if (progress) tl.fromTo(progress, { scaleY: 0 }, { scaleY: 1, ease: "none", duration: last }, 0);
       panels.slice(1).forEach((panel, i) => {
         tl.to(panels[i] ?? [], { autoAlpha: 0, y: -40, scale: 0.97 }, i).fromTo(panel, { autoAlpha: 0, y: 40, scale: 0.97 }, { autoAlpha: 1, y: 0, scale: 1 }, i);
       });
-      return () => steps.forEach((s) => s.removeAttribute("data-active"));
+      return () => {
+        steps.forEach((s) => s.removeAttribute("data-active"));
+        hint?.removeAttribute("data-done");
+      };
     });
 
     return () => mm.revert();
