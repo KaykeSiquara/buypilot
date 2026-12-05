@@ -12,7 +12,7 @@ export function SiteHeader({ locale, children }: { locale: Locale; children?: Re
     <header className={`${styles.header} nav`}>
       <div className={styles.bar}>
         <Link href={`/${locale}`} className={styles.brand}>
-          S-BuyPilot
+          BuyPilot
         </Link>
         {children && (
           <nav aria-label={t("Principal", "Main")} className={styles.nav}>

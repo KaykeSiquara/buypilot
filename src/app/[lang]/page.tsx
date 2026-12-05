@@ -246,9 +246,9 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
       <footer className={`${styles.footer} closing`}>
         <div className={`${styles.wrap} wrap`}>
-          <span>S-BuyPilot</span>
+          <span>BuyPilot</span>
           <span>{t("Dados fictícios. Nada é enviado de verdade.", "Made-up data. Nothing is really sent.")}</span>
-          <a href="https://github.com/KaykeSiquara/s-buypilot">{t("Código no GitHub", "Code on GitHub")}</a>
+          <a href="https://github.com/KaykeSiquara/buypilot">{t("Código no GitHub", "Code on GitHub")}</a>
         </div>
       </footer>
     </>

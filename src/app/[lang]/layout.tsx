@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   if (!hasLocale(lang)) return {};
   const t = pick(lang);
   return {
-    title: "S-BuyPilot",
+    title: "BuyPilot",
     description: t(
       "Agente de compras para pequenas empresas: lê orçamentos, compara, aponta riscos e só envia com sua aprovação.",
       "A purchasing agent for small businesses: it reads quotes, compares them, flags risks and sends nothing without your approval.",

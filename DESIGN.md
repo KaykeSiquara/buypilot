@@ -1,5 +1,5 @@
 ---
-name: S-BuyPilot
+name: BuyPilot
 description: A purchasing agent for small businesses, where every figure carries its source.
 colors:
   teal-ink: "#06525c"
@@ -80,10 +80,10 @@ components:
     textColor: "{colors.paper}"
 ---
 
-# Design System: S-BuyPilot
+# Design System: BuyPilot
 
 <!-- impeccable:design-map -->
-Name: S-BuyPilot
+Name: BuyPilot
 Colors: primary: teal-ink #06525c; neutral: paper #f7f9f8; primary: teal-wash #dcebe9; primary: night-teal #7cd4cc; neutral: ink-muted #2f6d76
 Fonts: Epilogue (display, headline, title, body); JetBrains Mono (label)
 Spacing: 2 0.5rem, 3 0.75rem, 4 1rem, 5 1.5rem, 6 2rem, 7 3rem

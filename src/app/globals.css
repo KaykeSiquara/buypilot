@@ -12,7 +12,7 @@ body {
   min-height: 100dvh;
 }
 
-/* S-BuyPilot's world on top of S-System: teal ink on paper, Epilogue for
+/* BuyPilot's world on top of S-System: teal ink on paper, Epilogue for
    words, JetBrains Mono for figures and the agent's tool names. Both themes
    are checked by axe in the E2E tests. */
 .ss-root {

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-05T03:39:33+00:00",
-  "title": "Design System: S-BuyPilot",
+  "title": "Design System: BuyPilot",
   "extensions": {
     "colorMeta": {
       "teal-ink": {
@@ -159,7 +159,7 @@
       "kind": "nav",
       "refersTo": "band",
       "description": "Header bar: brand, links, preferences.",
-      "html": "<header class=\"ds-nav\"><a class=\"ds-brand\" href=\"#\">S-BuyPilot</a><nav><a href=\"#\">Como funciona</a><a href=\"#\">Teste</a><a href=\"#\">Demonstração</a></nav></header>",
+      "html": "<header class=\"ds-nav\"><a class=\"ds-brand\" href=\"#\">BuyPilot</a><nav><a href=\"#\">Como funciona</a><a href=\"#\">Teste</a><a href=\"#\">Demonstração</a></nav></header>",
       "css": ".ds-nav{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;height:4.5rem;padding:0 1.5rem;border-bottom:1px solid #cfdcda;background:#f7f9f8;font-family:Epilogue,system-ui,sans-serif}.ds-brand{color:#06525c;font-weight:600;text-decoration:none}.ds-nav nav{display:flex;gap:1rem}.ds-nav nav a{color:#06525c;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:.3em}.ds-nav nav a:hover{text-decoration-color:currentColor}.ds-nav a:focus-visible{outline:2px solid #06525c;outline-offset:2px}"
     }
   ],

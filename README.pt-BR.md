@@ -1,4 +1,4 @@
-# S-BuyPilot
+# BuyPilot
 
 [English](README.md)
 

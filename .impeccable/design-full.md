@@ -1,5 +1,5 @@
 ---
-name: S-BuyPilot
+name: BuyPilot
 description: A purchasing agent for small businesses, where every figure carries its source.
 colors:
   teal-ink: "#06525c"
@@ -80,9 +80,9 @@ components:
     textColor: "{colors.paper}"
 ---
 
-# Design System: S-BuyPilot
+# Design System: BuyPilot
 
-S-BuyPilot is built on S-System: components come from `@kaykesiquara/s-system`
+BuyPilot is built on S-System: components come from `@kaykesiquara/s-system`
 and this world sets their variables on `.ss-root` in `src/app/globals.css`.
 
 ## Overview

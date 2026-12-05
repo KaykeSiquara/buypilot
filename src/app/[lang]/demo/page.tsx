@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/demo">): P
   if (!hasLocale(lang)) return {};
   const t = pick(lang);
   return {
-    title: t("Demonstração · S-BuyPilot", "Demo · S-BuyPilot"),
+    title: t("Demonstração · BuyPilot", "Demo · BuyPilot"),
     description: t(
       "Um agente lê três orçamentos, compara, aponta riscos e rascunha a mensagem ao fornecedor. Você aprova antes de qualquer envio.",
       "An agent reads three quotes, compares them, flags risks and drafts the message to the supplier. You approve before anything is sent.",
