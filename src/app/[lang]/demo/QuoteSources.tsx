@@ -1,5 +1,6 @@
 "use client";
 
+import { useText } from "@/i18n/LocaleContext";
 import { Badge, Tabs } from "@kaykesiquara/s-system";
 import type { ReactNode } from "react";
 import type { Comparison } from "@/domain/analysis";
@@ -10,9 +11,10 @@ import styles from "./demo.module.css";
 
 /** The quotes as they arrived, with every passage the agent used highlighted. */
 export function QuoteSources({ sources, comparison, read }: { sources: readonly QuoteSource[]; comparison: Comparison | null; read: ReadonlySet<string> }) {
+  const { t, tr } = useText();
   return (
     <Tabs
-      label="Orçamentos recebidos"
+      label={t("Orçamentos recebidos", "Quotes received")}
       items={sources.map((source) => {
         const analysis = comparison?.analyses.find((a) => a.quoteId === source.id);
         const spans = analysis
@@ -29,15 +31,15 @@ export function QuoteSources({ sources, comparison, read }: { sources: readonly 
           id: source.id,
           label: (
             <>
-              {source.label} <span className={styles.muted}>({CHANNEL_NAME[source.channel]})</span>
+              {tr(source.label)} <span className={styles.muted}>({CHANNEL_NAME[source.channel]})</span>
             </>
           ),
           content: (
             <div className={styles.source}>
               <p className={styles.sourceMeta}>
-                Recebido em {source.receivedAt.split("-").reverse().join("/")}.{" "}
-                {read.has(source.id) ? <Badge tone="success">Lido</Badge> : <Badge>Ainda não lido</Badge>}
-                {spans.length > 0 && <span className={styles.muted}> Trechos usados pelo agente estão marcados.</span>}
+                {t("Recebido em", "Received on")} {source.receivedAt.split("-").reverse().join("/")}.{" "}
+                {read.has(source.id) ? <Badge tone="success">{t("Lido", "Read")}</Badge> : <Badge>{t("Ainda não lido", "Not read yet")}</Badge>}
+                {spans.length > 0 && <span className={styles.muted}> {t("Trechos usados pelo agente estão marcados.", "Passages the agent used are highlighted.")}</span>}
               </p>
               <pre className={styles.sourceText}>{highlight(source.text, spans)}</pre>
             </div>

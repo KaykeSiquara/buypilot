@@ -1,0 +1,540 @@
+/* The home page. Phone: one column, the product frame under the words, steps
+   as a plain list, the call to action full width. Desktop: words and product
+   side by side on the first screen, steps in a row of five, the test beside
+   its explanation. */
+
+.wrap {
+  /* The box is the text's edge: the gutter sits outside it. */
+  width: min(var(--page-max), 100% - 2 * var(--page-pad));
+  margin-inline: auto;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Hero */
+
+.hero {
+  padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(3rem, 8vw, 6rem);
+}
+
+.hero > .wrap {
+  display: grid;
+  gap: clamp(2.5rem, 6vw, 4.5rem);
+  align-items: center;
+}
+
+.heroCopy {
+  display: grid;
+  gap: var(--ss-space-5);
+  justify-items: start;
+}
+
+.headline {
+  margin: 0;
+  font-size: clamp(2.5rem, 6.4vw, 5rem);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.lead {
+  margin: 0;
+  max-width: 36rem;
+  font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+  line-height: 1.55;
+  color: var(--ss-text-muted);
+}
+
+.ctaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ss-space-3) var(--ss-space-4);
+  width: 100%;
+}
+
+.cta,
+.bandCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding-inline: 1.75rem;
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-accent);
+  color: var(--ss-on-accent);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    transform var(--ss-motion-duration-fast) var(--ss-motion-easing-standard),
+    background-color var(--ss-motion-duration-fast) var(--ss-motion-easing-standard);
+}
+
+.cta:hover {
+  background: var(--ss-accent-hover);
+}
+
+@media (hover: hover) {
+  .cta:hover,
+  .bandCta:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.cta:active,
+.bandCta:active {
+  transform: translateY(1px);
+}
+
+.ctaNote {
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+}
+
+.fact {
+  margin: 0;
+  padding-top: var(--ss-space-4);
+  border-top: 1px solid var(--ss-border);
+  width: 100%;
+  max-width: 36rem;
+  font-size: var(--ss-font-size-sm);
+  color: var(--ss-text-muted);
+}
+
+/* The product frame: the demo's real result, drawn in HTML. */
+
+.frame {
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-surface);
+  box-shadow:
+    0 1px 2px rgb(4 40 45 / 0.08),
+    0 28px 56px -28px rgb(4 40 45 / 0.35);
+  overflow: hidden;
+  animation: rise 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(14px);
+    filter: blur(2px);
+  }
+}
+
+.frameBar {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ss-space-3);
+  padding: var(--ss-space-3) var(--ss-space-4);
+  border-bottom: 1px solid var(--ss-border);
+  background: var(--ss-surface-sunken);
+  font-size: var(--ss-font-size-sm);
+  font-weight: 500;
+}
+
+.frameMeta {
+  color: var(--ss-text-muted);
+  font-weight: 400;
+}
+
+.frameBody {
+  display: grid;
+  gap: var(--ss-space-3);
+  padding: var(--ss-space-5) var(--ss-space-4);
+}
+
+.frameLabel {
+  margin: 0;
+  font-weight: 500;
+}
+
+.frameTotal {
+  margin: 0;
+  font-family: var(--ss-font-family-mono);
+  font-size: clamp(2rem, 4.2vw, 3rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.frameParts {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--ss-border);
+}
+
+.frameParts li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--ss-space-3);
+  padding-block: var(--ss-space-3);
+  border-bottom: 1px solid var(--ss-border);
+}
+
+.framePart {
+  font-weight: 500;
+}
+
+.frameItems {
+  grid-column: 1;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+}
+
+.frameMoney {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-family: var(--ss-font-family-mono);
+  font-size: var(--ss-font-size-sm);
+}
+
+.frameRisk {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-3);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-danger-subtle);
+  font-size: var(--ss-font-size-sm);
+}
+
+.frameBadge {
+  flex: none;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--ss-radius-full);
+  background: var(--ss-danger);
+  color: var(--ss-bg);
+  font-size: var(--ss-font-size-xs);
+  font-weight: 600;
+}
+
+.frameApprove {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ss-space-3);
+  font-size: var(--ss-font-size-sm);
+  color: var(--ss-text-muted);
+}
+
+.frameButton {
+  flex: none;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-accent);
+  color: var(--ss-on-accent);
+  font-weight: 500;
+}
+
+/* Sections */
+
+.section {
+  padding-block: clamp(3.5rem, 9vw, 7rem);
+  border-top: 1px solid var(--ss-border);
+  scroll-margin-top: var(--ss-space-4);
+}
+
+.sectionHead {
+  display: grid;
+  gap: var(--ss-space-3);
+  max-width: 40rem;
+  margin-bottom: clamp(2rem, 5vw, 3.5rem);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.sectionLead {
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+.steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: grid;
+  gap: var(--ss-space-2);
+  padding-block: var(--ss-space-5);
+  border-top: 1px solid var(--ss-border);
+}
+
+.steps p {
+  margin: 0;
+  color: var(--ss-text-muted);
+  line-height: 1.55;
+}
+
+.tool {
+  justify-self: start;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--ss-radius-sm);
+  background: var(--ss-accent-subtle);
+  font-family: var(--ss-font-family-mono);
+  font-size: var(--ss-font-size-xs);
+}
+
+.stepTitle {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.proof {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.proof th,
+.proof td {
+  padding-block: var(--ss-space-4);
+  border-top: 1px solid var(--ss-border);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.proof tr:last-child th,
+.proof tr:last-child td {
+  border-bottom: 1px solid var(--ss-border);
+}
+
+.proof th {
+  font-weight: 400;
+  color: var(--ss-text-muted);
+}
+
+.proof td {
+  font-family: var(--ss-font-family-mono);
+  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+  letter-spacing: -0.04em;
+  text-align: right;
+}
+
+/* The dark band */
+
+.band {
+  padding-block: clamp(4rem, 10vw, 7.5rem);
+  background: var(--band-bg);
+  color: var(--band-text);
+}
+
+.band > .wrap {
+  display: grid;
+  gap: var(--ss-space-5);
+  justify-items: start;
+}
+
+.bandTitle {
+  margin: 0;
+  max-width: 18ch;
+  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.bandWrap {
+  display: grid;
+  gap: clamp(2rem, 5vw, 3.5rem);
+}
+
+.bandCopy {
+  display: grid;
+  gap: var(--ss-space-5);
+  justify-items: start;
+}
+
+/* A slice of the demo's decision history: who did what, in order. */
+.history {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid color-mix(in oklab, var(--band-text) 22%, transparent);
+  border-radius: var(--ss-radius-lg);
+  background: color-mix(in oklab, var(--band-text) 6%, transparent);
+}
+
+.history li {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: var(--ss-space-3);
+  align-items: baseline;
+  padding: var(--ss-space-3) var(--ss-space-4);
+  border-top: 1px solid color-mix(in oklab, var(--band-text) 14%, transparent);
+}
+
+.history li:first-child {
+  border-top: 0;
+}
+
+.whoAgent,
+.whoPerson {
+  font-family: var(--ss-font-family-mono);
+  font-size: var(--ss-font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.whoAgent {
+  opacity: 0.8;
+}
+
+.whoPerson {
+  font-weight: 700;
+}
+
+.proofValue {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The bar is the number drawn: its length is the percentage. */
+.proofBar {
+  display: block;
+  height: 0.5rem;
+  margin-top: var(--ss-space-2);
+  border-radius: var(--ss-radius-full);
+  background: linear-gradient(to right, var(--ss-accent) var(--v), var(--ss-surface-sunken) var(--v));
+}
+
+.bandText {
+  margin: 0;
+  max-width: 38rem;
+  color: var(--band-muted);
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+.bandCta {
+  background: var(--band-text);
+  color: var(--band-bg);
+}
+
+.band :focus-visible {
+  outline-color: var(--band-text);
+}
+
+.footer {
+  padding-block: var(--ss-space-5);
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+}
+
+.footer > .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ss-space-2) var(--ss-space-5);
+}
+
+.footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-block: calc(var(--ss-space-3) * -1);
+  color: var(--ss-text);
+}
+
+/* Phone: the main action spans the screen. */
+@media (max-width: 40rem) {
+  .ctaRow .cta {
+    width: 100%;
+  }
+}
+
+/* Desktop: one idea per screen. The hero fills the first screen under the
+   bar, each section after it fills one more; splits share one line on a
+   12-column grid (the right column starts at column 8). */
+@media (min-width: 64rem) {
+  .hero,
+  .section,
+  .band {
+    display: grid;
+    align-content: center;
+    box-sizing: border-box;
+  }
+
+  .hero {
+    min-height: calc(100svh - 4.5rem);
+  }
+
+  .section,
+  .band {
+    min-height: 100svh;
+  }
+
+  .hero > .wrap,
+  .proofWrap,
+  .bandWrap {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 1.5rem;
+    align-items: start;
+  }
+
+  .hero > .wrap > :first-child,
+  .proofWrap > :first-child,
+  .bandWrap > :first-child {
+    grid-column: 1 / 8;
+    padding-right: clamp(1rem, 3vw, 3rem);
+  }
+
+  .hero > .wrap > :last-child,
+  .proofWrap > :last-child,
+  .bandWrap > :last-child {
+    grid-column: 8 / 13;
+  }
+
+  .steps {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--ss-space-5);
+  }
+
+  .steps li {
+    align-content: start;
+  }
+
+  .proofWrap .sectionHead {
+    margin-bottom: 0;
+  }
+
+  .footer > .wrap {
+    justify-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame {
+    animation: none;
+  }
+
+  .cta,
+  .bandCta {
+    transition: none;
+  }
+}

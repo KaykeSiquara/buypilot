@@ -15,7 +15,7 @@ async function openDetails(page: Page, title: string) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/demo");
+  await page.goto("/pt/demo");
 });
 
 test("opens on the order and a single thing to do", async ({ page }) => {

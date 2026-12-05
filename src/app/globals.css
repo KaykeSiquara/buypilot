@@ -12,34 +12,125 @@ body {
   min-height: 100dvh;
 }
 
-/* S-BuyPilot's look on top of S-System: Inter for reading figures, and a
-   trust blue in place of the system's accent, in both themes. Contrast is
-   checked by axe in the E2E tests, light and dark. */
+/* S-BuyPilot's world on top of S-System: teal ink on paper, Epilogue for
+   words, JetBrains Mono for figures and the agent's tool names. Both themes
+   are checked by axe in the E2E tests. */
 .ss-root {
   --ss-font-family-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --ss-font-family-mono: var(--font-mono), ui-monospace, monospace;
-  --ss-accent: #0369a1;
-  --ss-accent-hover: #075985;
-  --ss-accent-subtle: #e0f2fe;
-  --ss-on-accent: #ffffff;
-  --ss-focus: #0369a1;
+  --ss-bg: #f7f9f8;
+  --ss-surface: #ffffff;
+  --ss-surface-sunken: #ebf0ee;
+  --ss-text: #06525c;
+  --ss-text-muted: #2f6d76;
+  --ss-border: #cfdcda;
+  --ss-border-strong: #7fa3a6;
+  --ss-accent: #06525c;
+  --ss-accent-hover: #043d44;
+  --ss-accent-subtle: #dcebe9;
+  --ss-on-accent: #f7f9f8;
+  --ss-focus: #06525c;
+  --ss-radius-md: 0.5rem;
+  --ss-radius-lg: 0.875rem;
+  --band-bg: #06525c;
+  --band-text: #f7f9f8;
+  --band-muted: #c1d0d2;
+  --page-max: 76rem;
+  --page-pad: clamp(1.25rem, 4vw, 3rem);
   font-feature-settings: "tnum" 1;
+  accent-color: var(--ss-accent);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-ss-theme="light"]) .ss-root {
-    --ss-accent: #7dd3fc;
-    --ss-accent-hover: #bae6fd;
-    --ss-accent-subtle: #0c3a57;
-    --ss-on-accent: #082f49;
-    --ss-focus: #7dd3fc;
+    --ss-bg: #04181b;
+    --ss-surface: #08262a;
+    --ss-surface-sunken: #031215;
+    --ss-text: #e3efee;
+    --ss-text-muted: #a3c4c6;
+    --ss-border: #1d4a50;
+    --ss-border-strong: #4b7d82;
+    --ss-accent: #7cd4cc;
+    --ss-accent-hover: #a6e5df;
+    --ss-accent-subtle: #0b3a40;
+    --ss-on-accent: #04181b;
+    --ss-focus: #7cd4cc;
+    --band-bg: #0b3a40;
+    --band-text: #e3efee;
+    --band-muted: #b5d0d1;
   }
 }
 
 [data-ss-theme="dark"] .ss-root {
-  --ss-accent: #7dd3fc;
-  --ss-accent-hover: #bae6fd;
-  --ss-accent-subtle: #0c3a57;
-  --ss-on-accent: #082f49;
-  --ss-focus: #7dd3fc;
+  --ss-bg: #04181b;
+  --ss-surface: #08262a;
+  --ss-surface-sunken: #031215;
+  --ss-text: #e3efee;
+  --ss-text-muted: #a3c4c6;
+  --ss-border: #1d4a50;
+  --ss-border-strong: #4b7d82;
+  --ss-accent: #7cd4cc;
+  --ss-accent-hover: #a6e5df;
+  --ss-accent-subtle: #0b3a40;
+  --ss-on-accent: #04181b;
+  --ss-focus: #7cd4cc;
+  --band-bg: #0b3a40;
+  --band-text: #e3efee;
+  --band-muted: #b5d0d1;
+}
+
+/* The parts the browser draws, in the palette. */
+::selection {
+  background: var(--ss-accent);
+  color: var(--ss-on-accent);
+}
+
+html {
+  scrollbar-color: var(--ss-border-strong) var(--ss-bg);
+  color-scheme: light;
+}
+
+:root[data-ss-theme="dark"] {
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-ss-theme="light"]) {
+    color-scheme: dark;
+  }
+}
+
+a {
+  text-underline-offset: 0.25em;
+}
+
+/* Buttons step up under the pointer and press down on click. */
+.ss-root .ss-button {
+  transition:
+    transform var(--ss-motion-duration-fast) var(--ss-motion-easing-standard),
+    background-color var(--ss-motion-duration-fast) var(--ss-motion-easing-standard);
+}
+
+@media (hover: hover) {
+  .ss-root .ss-button:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+}
+
+.ss-root .ss-button:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ss-root .ss-button {
+    transition: none;
+  }
+}
+
+/* Every link and button shows where the keyboard is. */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--ss-focus);
+  outline-offset: 2px;
 }

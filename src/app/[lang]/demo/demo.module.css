@@ -2,9 +2,9 @@
    layers, so nothing here should restyle a component's insides. */
 
 .page {
-  max-width: 60rem;
+  width: min(var(--page-max), 100% - 2 * var(--page-pad));
   margin: 0 auto;
-  padding: var(--ss-space-5) var(--ss-space-4) var(--ss-space-7);
+  padding-block: var(--ss-space-5) var(--ss-space-7);
 }
 
 .header {
@@ -17,14 +17,111 @@
 
 .title {
   margin: 0;
-  font-size: var(--ss-font-size-2xl);
-  line-height: 1.2;
+  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
 }
 
 /* One column, one thing after the other, in the order they are needed. */
-.flow {
+/* Phone: the order on top, then the work, one column; while the agent runs,
+   its progress and the Stop button sit in a bar fixed to the bottom of the
+   screen. Desktop: the work on the left, the order and the progress in a
+   column on the right that stays in view while the results come in. */
+.workspace {
   display: grid;
   gap: var(--ss-space-6);
+}
+
+.main,
+.aside {
+  display: grid;
+  gap: var(--ss-space-6);
+  align-content: start;
+  min-width: 0;
+}
+
+@media (max-width: 63.99rem) {
+  .withBar {
+    padding-bottom: 9rem;
+  }
+
+  .withBar .progressCard {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: var(--ss-layer-sticky);
+    gap: var(--ss-space-2);
+    padding: var(--ss-space-3) var(--page-pad) calc(var(--ss-space-3) + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: var(--ss-radius-lg) var(--ss-radius-lg) 0 0;
+    box-shadow: 0 -12px 32px -16px rgb(4 40 45 / 0.35);
+  }
+
+  /* One compact bar: title and Stop on a line, the progress under them. */
+  .withBar .progressCard {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--ss-space-2) var(--ss-space-3);
+  }
+
+  .withBar .progressCard .progressHead {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .withBar .progressCard .progressHead > span,
+  .withBar .progressCard .progressBar,
+  .withBar .progressCard .now {
+    grid-column: 1 / -1;
+  }
+
+  .withBar .progressCard .progressHead > span {
+    display: none;
+  }
+
+  .withBar .progressCard .progressTitle {
+    font-size: var(--ss-font-size-md);
+  }
+
+  .withBar .progressCard .now {
+    margin: 0;
+    font-size: var(--ss-font-size-sm);
+  }
+
+  .withBar .progressCard .actions {
+    grid-column: 2;
+    grid-row: 1;
+    flex-wrap: nowrap;
+  }
+}
+
+@media (min-width: 64rem) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-areas: "main aside";
+    gap: var(--ss-space-7);
+    align-items: start;
+  }
+
+  .main {
+    grid-area: main;
+  }
+
+  .aside {
+    grid-area: aside;
+    position: sticky;
+    top: var(--ss-space-4);
+    gap: var(--ss-space-4);
+    max-height: calc(100svh - 2rem);
+    overflow-y: auto;
+  }
+
+  .aside .orderBody,
+  .aside .orderCompact .orderBody {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
 }
 
 .flow > * {
@@ -571,10 +668,6 @@
 }
 
 @media (max-width: 40rem) {
-  .page {
-    padding-inline: var(--ss-space-3);
-  }
-
   .order,
   .startCard,
   .progressCard,

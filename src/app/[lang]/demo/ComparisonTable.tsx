@@ -1,5 +1,6 @@
 "use client";
 
+import { useText } from "@/i18n/LocaleContext";
 import { Badge, Citation, SourceList, Table, type Column, type Source } from "@kaykesiquara/s-system";
 import type { ReactNode } from "react";
 import { brl, dateBr, type Comparison, type QuoteAnalysis } from "@/domain/analysis";
@@ -8,8 +9,6 @@ import type { PurchaseRequest, QuoteSource } from "@/domain/types";
 import styles from "./demo.module.css";
 
 export const CHANNEL_NAME = { email: "e-mail", whatsapp: "WhatsApp", pdf: "PDF" } as const;
-
-const CITATION_LABELS = { name: (index: number, source: Source) => `Fonte ${index}: ${source.title}` };
 
 interface Row {
   readonly id: string;
@@ -30,6 +29,8 @@ export function ComparisonTable({
   sources: readonly QuoteSource[];
   comparison: Comparison;
 }) {
+  const { t, tr, qty } = useText();
+  const citationLabels = { name: (index: number, source: Source) => `${t("Fonte", "Source")} ${index}: ${source.title}` };
   const cited: Source[] = [];
   const cite = (a: QuoteAnalysis, what: string, span: Span | null) => {
     if (!span) return null;
@@ -37,11 +38,11 @@ export function ComparisonTable({
     const entry: Source = {
       id: `${a.quoteId}-${what}`,
       title: `${a.supplierName}: ${what}`,
-      location: source ? `${CHANNEL_NAME[source.channel]}, ${source.label}` : undefined,
+      location: source ? `${CHANNEL_NAME[source.channel]}, ${tr(source.label)}` : undefined,
       excerpt: span.excerpt,
     };
     cited.push(entry);
-    return <Citation index={cited.length} source={entry} labels={CITATION_LABELS} />;
+    return <Citation index={cited.length} source={entry} labels={citationLabels} />;
   };
 
   const cheapest = (itemId: string) => {
@@ -57,30 +58,28 @@ export function ComparisonTable({
       id: item.id,
       label: (
         <>
-          <span className={styles.rowLabel}>{item.description}</span>
-          <span className={styles.muted}>
-            {item.quantity} {item.unit}
-          </span>
+          <span className={styles.rowLabel}>{tr(item.description)}</span>
+          <span className={styles.muted}>{qty(item.quantity, item.unit)}</span>
         </>
       ),
       cells: Object.fromEntries(
         comparison.analyses.map((a) => {
           const offer = a.offers[item.id];
-          if (!offer) return [a.quoteId, <Badge key="x" tone="warning">Não cotado</Badge>];
+          if (!offer) return [a.quoteId, <Badge key="x" tone="warning">{t("Não cotado", "Not quoted")}</Badge>];
           const diff = median ? offer.basePrice / median - 1 : 0;
           return [
             a.quoteId,
             <span key="v" className={styles.cell}>
               <span>
-                <strong>{brl(offer.basePrice)}</strong>/{item.unit} {cite(a, item.description, offer.span)}
+                <strong>{brl(offer.basePrice)}</strong>/{tr(item.unit)} {cite(a, tr(item.description), offer.span)}
               </span>
               <span className={styles.muted}>
-                {offer.short ? `só ${offer.offeredQuantity}: ` : ""}
+                {offer.short ? `${t("só", "only")} ${offer.offeredQuantity}: ` : ""}
                 {brl(offer.subtotal)}
               </span>
-              {!offer.verified && <Badge tone="danger">Sem comprovação</Badge>}
-              {best !== null && offer.basePrice === best && <Badge tone="success">Menor preço</Badge>}
-              {diff > 0.3 && <Badge tone="warning">{Math.round(diff * 100)}% acima da mediana</Badge>}
+              {!offer.verified && <Badge tone="danger">{t("Sem comprovação", "Not in the text")}</Badge>}
+              {best !== null && offer.basePrice === best && <Badge tone="success">{t("Menor preço", "Lowest price")}</Badge>}
+              {diff > 0.3 && <Badge tone="warning">{Math.round(diff * 100)}% {t("acima da mediana", "above the median")}</Badge>}
             </span>,
           ];
         }),
@@ -89,47 +88,47 @@ export function ComparisonTable({
   }
 
   rows.push(
-    row("freight", "Frete", (a) => (
+    row("freight", t("Frete", "Freight"), (a) => (
       <>
         <span>
-          {a.freight.applied === null ? "Não informado" : a.freight.applied === 0 ? "Grátis" : brl(a.freight.applied)} {cite(a, "frete", a.freight.span)}
+          {a.freight.applied === null ? t("Não informado", "Not given") : a.freight.applied === 0 ? t("Grátis", "Free") : brl(a.freight.applied)} {cite(a, t("frete", "freight"), a.freight.span)}
         </span>
-        {a.freight.freeAbove !== null && <span className={styles.muted}>grátis acima de {brl(a.freight.freeAbove)}</span>}
+        {a.freight.freeAbove !== null && <span className={styles.muted}>{t("grátis acima de", "free above")} {brl(a.freight.freeAbove)}</span>}
       </>
     )),
     row("total", <strong>Total</strong>, (a) => (
       <>
         <strong className={styles.total}>{brl(a.total)}</strong>
-        {a.cashTotal !== null && <span className={styles.muted}>à vista: {brl(a.cashTotal)}</span>}
+        {a.cashTotal !== null && <span className={styles.muted}>{t("à vista", "cash")}: {brl(a.cashTotal)}</span>}
       </>
     )),
-    row("payment", "Pagamento", (a) => (
+    row("payment", t("Pagamento", "Payment"), (a) => (
       <>
         <span>
-          {a.payment.summary} {cite(a, "pagamento", a.payment.span)}
+          {tr(a.payment.summary)} {cite(a, t("pagamento", "payment"), a.payment.span)}
         </span>
       </>
     )),
-    row("delivery", "Entrega prevista", (a) => (
+    row("delivery", t("Entrega prevista", "Expected delivery"), (a) => (
       <>
         <span>
-          {a.deliveryDate ? dateBr(a.deliveryDate) : "Não informada"} {cite(a, "prazo de entrega", a.deliverySpan)}
+          {a.deliveryDate ? dateBr(a.deliveryDate) : t("Não informada", "Not given")} {cite(a, t("prazo de entrega", "delivery date"), a.deliverySpan)}
         </span>
       </>
     )),
-    row("validity", "Validade", (a) => (
+    row("validity", t("Validade", "Valid until"), (a) => (
       <>
         <span>
-          {a.validUntil ? dateBr(a.validUntil) : <Badge tone="warning">Não informada</Badge>} {cite(a, "validade", a.validitySpan)}
+          {a.validUntil ? dateBr(a.validUntil) : <Badge tone="warning">{t("Não informada", "Not given")}</Badge>} {cite(a, t("validade", "validity"), a.validitySpan)}
         </span>
       </>
     )),
     row("cnpj", "CNPJ", (a) => (
       <>
         <span>
-          <span className={styles.mono}>{a.cnpj.raw ?? "Não informado"}</span> {cite(a, "CNPJ", a.cnpj.span)}
+          <span className={styles.mono}>{a.cnpj.raw ?? t("Não informado", "Not given")}</span> {cite(a, "CNPJ", a.cnpj.span)}
         </span>
-        {a.cnpj.check.valid ? <Badge tone="success">Válido</Badge> : <Badge tone="danger">Inválido</Badge>}
+        {a.cnpj.check.valid ? <Badge tone="success">{t("Válido", "Valid")}</Badge> : <Badge tone="danger">{t("Inválido", "Invalid")}</Badge>}
       </>
     )),
   );
@@ -143,7 +142,7 @@ export function ComparisonTable({
   }
 
   const columns: Column<Row>[] = [
-    { key: "label", header: "Item", primary: true, cell: (r) => <span className={styles.cell}>{r.label}</span> },
+    { key: "label", header: t("Item", "Item"), primary: true, cell: (r) => <span className={styles.cell}>{r.label}</span> },
     ...comparison.analyses.map(
       (a): Column<Row> => ({ key: a.quoteId, header: a.supplierName, cell: (r) => r.cells[a.quoteId] }),
     ),
@@ -152,12 +151,15 @@ export function ComparisonTable({
   return (
     <>
       <Table
-        caption="Comparativo por item, com preços na unidade do pedido. O número ao lado de cada valor leva ao trecho do orçamento de onde ele saiu."
+        caption={t(
+          "Comparativo por item, com preços na unidade do pedido. O número ao lado de cada valor leva ao trecho do orçamento de onde ele saiu.",
+          "Item by item, with prices in the order's units. The number beside each value leads to the passage of the quote it came from.",
+        )}
         columns={columns}
         rows={rows}
         rowKey={(r) => r.id}
       />
-      <h3 className={styles.subheading}>De onde vem cada valor</h3>
+      <h3 className={styles.subheading}>{t("De onde vem cada valor", "Where each value comes from")}</h3>
       <SourceList sources={cited} />
     </>
   );
