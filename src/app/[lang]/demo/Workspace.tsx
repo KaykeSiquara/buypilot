@@ -155,12 +155,12 @@ function Run() {
       let events: AsyncIterable<RunEvent>;
       if (mode === "local") {
         // The whole run happens in this tab: the model in a worker, the rest right here.
-        events = runPipeline(localModel(browserGenerate), { request: demoRequest, sources: demoSources, today: DEMO_TODAY, skip, known }, controller.signal);
+        events = runPipeline(localModel(browserGenerate, locale), { request: demoRequest, sources: demoSources, today: DEMO_TODAY, skip, known }, controller.signal);
       } else {
         const response = await fetch("/api/runs", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ skip, known }),
+          body: JSON.stringify({ skip, known, language: locale }),
           signal: controller.signal,
         });
         if (!response.ok || !response.body) {
@@ -252,7 +252,7 @@ function Run() {
             </ol>
             {locale === "en" && (
               <p className={styles.hint}>
-                The suppliers are Brazilian, so their quotes, the agent&apos;s recommendation and the message to the supplier are in Portuguese.
+                The suppliers are Brazilian, so their quotes are in Portuguese. The agent answers in English.
               </p>
             )}
             <RunOptions mode={mode} onChange={chooseMode} disabled={running} model={model} onStartModel={() => void startModel()} />
@@ -288,7 +288,7 @@ function Run() {
                 <h3 className={styles.subheading}>
                   {t("Recomendação", "Recommendation")} <Badge tone="ai">{t("Escrita pelo modelo", "Written by the model")}</Badge>
                 </h3>
-                <div lang="pt-BR">
+                <div lang={HTML_LANG[locale]}>
                   <StreamingResponse
                     text={run.text}
                     state={recommendationState(run)}
@@ -341,7 +341,7 @@ function Run() {
               label={t(`Mensagem para ${draft.supplierName} (${CHANNEL_NAME[draft.channel]})`, `Message to ${draft.supplierName} (${CHANNEL_NAME[draft.channel]})`)}
               description={t("Você pode editar antes de aprovar.", "You can edit it before approving.")}
             >
-              <TextArea rows={9} lang="pt-BR" value={message} disabled={decision !== undefined} onChange={(e) => setMessage(e.target.value)} />
+              <TextArea rows={9} lang={HTML_LANG[locale]} value={message} disabled={decision !== undefined} onChange={(e) => setMessage(e.target.value)} />
             </Field>
             <ApprovalCard
               title={t(`Enviar a mensagem para ${draft.supplierName} pelo ${CHANNEL_NAME[draft.channel]}`, `Send the message to ${draft.supplierName} by ${CHANNEL_NAME[draft.channel]}`)}

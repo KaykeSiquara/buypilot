@@ -12,6 +12,7 @@ import { clientKey, rateLimiter } from "@/server/rate-limit";
 const Body = z.object({
   skip: z.array(z.enum(STEP_IDS)).default([]),
   known: z.record(z.string(), z.unknown()).optional(),
+  language: z.enum(["pt", "en"]).default("pt"),
 });
 
 // A demo run takes about ten seconds; a person exploring the page stays well under this.
@@ -29,12 +30,12 @@ export async function POST(request: Request) {
 
   const parsed = Body.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) return Response.json({ error: "Pedido inválido." }, { status: 400 });
-  const { skip, known } = parsed.data;
+  const { skip, known, language } = parsed.data;
 
   // Stops the run when the person presses Stop or closes the page.
   const stop = new AbortController();
   const signal = AbortSignal.any([request.signal, stop.signal]);
-  const events = runPipeline(demoModel(), { request: demoRequest, sources: demoSources, today: DEMO_TODAY, skip, known }, signal);
+  const events = runPipeline(demoModel(undefined, language), { request: demoRequest, sources: demoSources, today: DEMO_TODAY, skip, known }, signal);
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({

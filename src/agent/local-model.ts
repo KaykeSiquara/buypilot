@@ -8,7 +8,8 @@
 import { numberAppears } from "@/domain/evidence";
 import type { ExtractedLine, PurchaseRequest, QuoteExtraction, QuoteSource } from "@/domain/types";
 import type { ChatMessage, Generate } from "./llm";
-import type { DraftInput, QuoteModel } from "./model";
+import { toEnglish } from "@/i18n/agent-en";
+import type { AnswerLanguage, DraftInput, QuoteModel } from "./model";
 
 /** Bump when the prompts or the parsing change, so eval results stay comparable. */
 export const LOCAL_PROMPT_VERSION = "local-v3";
@@ -58,6 +59,13 @@ Regras:
 - Riscos graves (CNPJ inválido, valor sem comprovação, orçamento vencido) pesam mais que preço.
 - Português do Brasil, texto corrido, sem títulos nem listas, no máximo três parágrafos curtos.`;
 
+const RECOMMEND_SYSTEM_EN = `You help the buyer at a small business choose between supplier quotes. You get the facts already worked out, in Portuguese.
+Rules:
+- Use only values that are in the facts, written exactly as they are (R$ 1.234,56). Do no arithmetic.
+- Start with the recommendation in one sentence. Then say why and what to check.
+- Serious risks (invalid CNPJ, a value without proof, an expired quote) weigh more than price.
+- Write in English, as running text, no headings or lists, at most three short paragraphs.`;
+
 const DRAFT_SYSTEM = `Você escreve, em nome do comprador, a mensagem para um fornecedor esclarecer pendências de um orçamento.
 Regras:
 - Tom cordial e direto, em português do Brasil. WhatsApp: curto e informal. E-mail: com saudação e despedida.
@@ -76,6 +84,25 @@ const DRAFT_EXAMPLE_ANSWER = `Oi, tudo bem? Aqui é a Ana, da Clínica Sorriso. 
 2. Até quando vale o orçamento?
 
 Obrigada!`;
+
+const DRAFT_SYSTEM_EN = `You write, on the buyer's behalf, the message asking a supplier to clear up open points in a quote.
+Rules:
+- Friendly and direct, in English. WhatsApp: short and informal. Email: with a greeting and a sign-off.
+- One numbered question per point. Don't promise to place the order. Don't make up details.
+- Reply with the text of the message only.`;
+
+const DRAFT_EXAMPLE_USER_EN = `Buyer: Ana, from Clínica Sorriso.
+Supplier: Comercial Lápis & Cia, channel: WhatsApp.
+Open points:
+- No price for desk stapler. This item would have to come from another supplier.
+- The quote doesn't say how long it is valid.`;
+
+const DRAFT_EXAMPLE_ANSWER_EN = `Hi, hope you're well. This is Ana from Clínica Sorriso. Before we order, could you confirm:
+
+1. Can you also quote the desk stapler?
+2. How long is the quote valid?
+
+Thanks!`;
 
 const MONEY = /\d,\d{2}\b|R\$\s*\d/;
 const NOT_ITEM = /frete|total|subtotal|desconto|pagamento|parcel|boleto|\bpix\b|cnpj|validade|v[áa]lid|entreg|prazo|gr[áa]tis|acima de/i;
@@ -154,7 +181,8 @@ function doubtsOf(x: QuoteExtraction): string[] {
   return out;
 }
 
-export function localModel(generate: Generate): QuoteModel {
+export function localModel(generate: Generate, language: AnswerLanguage = "pt"): QuoteModel {
+  const en = language === "en";
   /** One answer as JSON, asking once more if the first is not. */
   async function ask(messages: ChatMessage[], maxTokens: number, signal: AbortSignal) {
     const raw = await generate(messages, { maxTokens, signal });
@@ -192,29 +220,32 @@ export function localModel(generate: Generate): QuoteModel {
 
     async *recommend(_request, brief, signal) {
       yield* stream(generate, [
-        { role: "system", content: RECOMMEND_SYSTEM },
-        { role: "user", content: `Fatos:\n${brief}\n\nQual compra você recomenda?` },
+        { role: "system", content: en ? RECOMMEND_SYSTEM_EN : RECOMMEND_SYSTEM },
+        { role: "user", content: en ? `Facts:\n${brief}\n\nWhich purchase do you recommend?` : `Fatos:\n${brief}\n\nQual compra você recomenda?` },
       ], signal, 450);
     },
 
-    async draftReply(input, signal) {
+    async draftReply(original, signal) {
+      // The points come from the checks, in Portuguese.
+      const input = en ? { ...original, points: original.points.map(toEnglish) } : original;
+      const channel = input.channel === "whatsapp" ? "WhatsApp" : en ? "email" : "e-mail";
+      const points = input.points.map((p) => `- ${p}`).join("\n");
       const text = await generate(
         [
-          { role: "system", content: DRAFT_SYSTEM },
-          { role: "user", content: DRAFT_EXAMPLE_USER },
-          { role: "assistant", content: DRAFT_EXAMPLE_ANSWER },
+          { role: "system", content: en ? DRAFT_SYSTEM_EN : DRAFT_SYSTEM },
+          { role: "user", content: en ? DRAFT_EXAMPLE_USER_EN : DRAFT_EXAMPLE_USER },
+          { role: "assistant", content: en ? DRAFT_EXAMPLE_ANSWER_EN : DRAFT_EXAMPLE_ANSWER },
           {
             role: "user",
-            content: `Comprador: ${input.request.requester}, de ${input.request.company}.
-Fornecedor: ${input.supplierName}, canal: ${input.channel === "whatsapp" ? "WhatsApp" : "e-mail"}.
-Pendências:
-${input.points.map((p) => `- ${p}`).join("\n")}`,
+            content: en
+              ? `Buyer: ${input.request.requester}, from ${input.request.company}.\nSupplier: ${input.supplierName}, channel: ${channel}.\nOpen points:\n${points}`
+              : `Comprador: ${input.request.requester}, de ${input.request.company}.\nFornecedor: ${input.supplierName}, canal: ${channel}.\nPendências:\n${points}`,
           },
         ],
         { maxTokens: 350, signal, repetitionPenalty: 1.05 },
       );
       // A 0.8B model sometimes drops the questions or loops on one paragraph; then code writes it.
-      return draftIsUsable(text, input.points.length) ? text.trim() : templateDraft(input);
+      return draftIsUsable(text, input.points.length) ? text.trim() : templateDraft(input, language);
     },
   };
 }
@@ -231,9 +262,14 @@ export function draftIsUsable(text: string, points: number): boolean {
 }
 
 /** The message written by code from the points, for when the model's draft is not usable. */
-export function templateDraft(input: DraftInput): string {
+export function templateDraft(input: DraftInput, language: AnswerLanguage = "pt"): string {
   const { requester, company } = input.request;
   const list = input.points.map((p, i) => `${i + 1}. ${p}`).join("\n");
+  if (language === "en") {
+    return input.channel === "whatsapp"
+      ? `Hi, hope you're well. This is ${requester} from ${company}. Before we place the order, could you confirm these points?\n\n${list}\n\nThanks!`
+      : `Hello ${input.supplierName} team,\n\nThis is ${requester} from ${company}. Before we place the order, I need to confirm these points in your quote:\n\n${list}\n\nLooking forward to hearing from you.\n\nKind regards,\n${requester}`;
+  }
   return input.channel === "whatsapp"
     ? `Oi, tudo bem? Aqui é ${requester}, da ${company}. Antes de fechar o pedido, pode me confirmar estes pontos?\n\n${list}\n\nObrigado!`
     : `Olá, equipe ${input.supplierName},\n\nAqui é ${requester}, da ${company}. Antes de fechar o pedido, preciso confirmar estes pontos do orçamento:\n\n${list}\n\nFico no aguardo.\n\nAtenciosamente,\n${requester}`;

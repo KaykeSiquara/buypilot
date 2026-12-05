@@ -1,6 +1,6 @@
 import { demoExtractions } from "@/demo/extractions";
-import { demoDraft, demoRecommendation } from "@/demo/responses";
-import type { QuoteModel } from "./model";
+import { demoAnswers } from "@/demo/responses";
+import type { AnswerLanguage, QuoteModel } from "./model";
 
 /** Waits, but gives up as soon as the run is stopped. */
 export function sleep(ms: number, signal: AbortSignal): Promise<void> {
@@ -32,7 +32,8 @@ export const REALISTIC: DemoTiming = { extractMs: 900, chunkMs: 28, draftMs: 110
 export const INSTANT: DemoTiming = { extractMs: 0, chunkMs: 0, draftMs: 0 };
 
 /** Replays prepared answers with the pauses a real model would take. Spends nothing. */
-export function demoModel(timing: DemoTiming = REALISTIC): QuoteModel {
+export function demoModel(timing: DemoTiming = REALISTIC, language: AnswerLanguage = "pt"): QuoteModel {
+  const answers = demoAnswers[language];
   return {
     mode: "demo",
     async extract(_request, source, signal) {
@@ -43,14 +44,14 @@ export function demoModel(timing: DemoTiming = REALISTIC): QuoteModel {
     },
     async *recommend(_request, _brief, signal) {
       // Word-sized chunks, like a token stream.
-      for (const chunk of demoRecommendation.match(/\S+\s*/g) ?? []) {
+      for (const chunk of answers.recommendation.match(/\S+\s*/g) ?? []) {
         await sleep(timing.chunkMs, signal);
         yield chunk;
       }
     },
     async draftReply(_input, signal) {
       await sleep(timing.draftMs, signal);
-      return demoDraft;
+      return answers.draft;
     },
   };
 }

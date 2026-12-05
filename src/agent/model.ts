@@ -1,5 +1,8 @@
 import type { PurchaseRequest, QuoteExtraction, QuoteSource } from "@/domain/types";
 
+/** The language the model writes the recommendation and the message in. */
+export type AnswerLanguage = "pt" | "en";
+
 /** The model declined. Its message is shown as is; the run stops there. */
 export class RefusedError extends Error {
   override readonly name = "RefusedError";

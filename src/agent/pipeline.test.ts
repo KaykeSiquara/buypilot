@@ -1,6 +1,6 @@
 import { DEMO_TODAY, demoRequest, demoSources } from "@/demo/data";
 import { demoExtractions } from "@/demo/extractions";
-import { demoRecommendation } from "@/demo/responses";
+import { demoDraftEn, demoRecommendation, demoRecommendationEn } from "@/demo/responses";
 import { analyse } from "@/domain/analysis";
 import { briefFor, untracedValues } from "./brief";
 import { demoModel, INSTANT } from "./demo-model";
@@ -89,11 +89,25 @@ describe("runPipeline", () => {
   });
 });
 
+describe("runPipeline in English", () => {
+  it("streams the English recommendation and message", async () => {
+    const events = await collect(demoModel(INSTANT, "en"));
+    const text = events.flatMap((e) => (e.type === "text" ? [e.delta] : [])).join("");
+    expect(text).toBe(demoRecommendationEn);
+    expect(events.find((e) => e.type === "trace")).toMatchObject({ untraced: [] });
+    expect(events.find((e) => e.type === "draft")).toMatchObject({ draft: { body: demoDraftEn } });
+  });
+});
+
 describe("untracedValues", () => {
   const brief = briefFor(demoRequest, analyse(demoRequest, demoSources, new Map(Object.entries(demoExtractions)), DEMO_TODAY));
 
   it("finds every money value of the prepared recommendation in the calculation", () => {
     expect(untracedValues(demoRecommendation, brief)).toEqual({ checked: 9, untraced: [] });
+  });
+
+  it("does the same for the English one", () => {
+    expect(untracedValues(demoRecommendationEn, brief)).toEqual({ checked: 9, untraced: [] });
   });
 
   it("catches a value the model worked out itself", () => {
