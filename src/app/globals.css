@@ -11,3 +11,35 @@ body {
   margin: 0;
   min-height: 100dvh;
 }
+
+/* S-BuyPilot's look on top of S-System: Inter for reading figures, and a
+   trust blue in place of the system's accent, in both themes. Contrast is
+   checked by axe in the E2E tests, light and dark. */
+.ss-root {
+  --ss-font-family-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --ss-font-family-mono: var(--font-mono), ui-monospace, monospace;
+  --ss-accent: #0369a1;
+  --ss-accent-hover: #075985;
+  --ss-accent-subtle: #e0f2fe;
+  --ss-on-accent: #ffffff;
+  --ss-focus: #0369a1;
+  font-feature-settings: "tnum" 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-ss-theme="light"]) .ss-root {
+    --ss-accent: #7dd3fc;
+    --ss-accent-hover: #bae6fd;
+    --ss-accent-subtle: #0c3a57;
+    --ss-on-accent: #082f49;
+    --ss-focus: #7dd3fc;
+  }
+}
+
+[data-ss-theme="dark"] .ss-root {
+  --ss-accent: #7dd3fc;
+  --ss-accent-hover: #bae6fd;
+  --ss-accent-subtle: #0c3a57;
+  --ss-on-accent: #082f49;
+  --ss-focus: #7dd3fc;
+}
