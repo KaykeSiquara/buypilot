@@ -89,6 +89,16 @@ type ModelState =
   | { readonly status: "ready"; readonly device: Device }
   | { readonly status: "failed"; readonly message: string };
 
+/** The demo, one screen at a time. */
+type View = "order" | "result" | "check" | "message";
+const VIEW_HEADING: Record<View, string> = { order: "start-heading", result: "result-heading", check: "attention-heading", message: "draft-heading" };
+const viewLabel = (t: T): Record<View, string> => ({
+  order: t("Pedido", "Order"),
+  result: t("Resultado", "Result"),
+  check: t("Conferir", "Check"),
+  message: t("Mensagem", "Message"),
+});
+
 const itemName = (id: string) => demoRequest.items.find((i) => i.id === id)?.description ?? id;
 
 export function Workspace({ locale }: { locale: Locale }) {
@@ -109,7 +119,19 @@ function Run() {
   const [log, setLog] = useState<LogEntry[]>([]);
   const [message, setMessage] = useState("");
   const [decision, setDecision] = useState<Decision>();
+  const [view, setView] = useState<View>("order");
   const controllerRef = useRef<AbortController | null>(null);
+  const idle = run.status === "idle";
+
+  // Each new screen starts at its heading, for the eyes and for a screen reader.
+  // Not on arrival: the page opens at the top, as any page does.
+  useEffect(() => {
+    if (view === "order" && idle) return;
+    document.getElementById(VIEW_HEADING[view])?.focus({ preventScroll: true });
+    document.getElementById("demo-steps")?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [view, idle]);
+
+  const go = (next: View) => setView(next);
 
   const note = (who: LogEntry["who"], text: string) => setLog((l) => [...l, { id: l.length + 1, at: time(), who, text }]);
   const running = run.status === "running";
@@ -143,6 +165,7 @@ function Run() {
     controllerRef.current = controller;
     const known = resume ? run.extractions : undefined;
     dispatch({ type: "start", skip });
+    go("result");
     setDecision(undefined);
     setMessage("");
     const left = skip.map((s) => tr(STEP_TITLES[s]).toLowerCase()).join("; ");
@@ -222,48 +245,104 @@ function Run() {
 
   const showBar = started && (running || run.status === "stopped" || run.status === "error" || run.status === "refused");
 
+  const flow: View[] = ["order", "result"];
+  if (run.steps.risks.state !== "skipped") flow.push("check");
+  if (run.steps.draft.state !== "skipped") flow.push("message");
+  const ready: Record<View, boolean> = { order: true, result: started, check: risksReady, message: draft !== null };
+  const labels = viewLabel(t);
+  const last = flow.at(-1);
+
+  /** Back and Next under each screen. Next waits for the agent when it isn't done yet. */
+  function stepNav(at: View) {
+    const i = flow.indexOf(at);
+    const back = flow[i - 1];
+    const next = flow[i + 1];
+    return (
+      <div className={styles.stepNav}>
+        {back && (
+          <Button variant="ghost" onClick={() => go(back)}>
+            ← {t("Voltar", "Back")}
+          </Button>
+        )}
+        {next && (
+          <Button size="lg" variant="primary" className={styles.stepNext} onClick={() => go(next)} disabled={!ready[next] && !running} loading={running && !ready[next]}>
+            {ready[next] || !running ? `${t("Próximo", "Next")}: ${labels[next].toLowerCase()} →` : t("O agente ainda está trabalhando…", "The agent is still working…")}
+          </Button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className={showBar ? `${styles.workspace} ${styles.withBar}` : styles.workspace}>
+      <nav id="demo-steps" className={styles.steps} aria-label={t("Passos da demonstração", "Steps of the demo")}>
+        <ol className={styles.stepper}>
+          {flow.map((v, i) => {
+            const reachable = flow.slice(0, i + 1).every((x) => ready[x]);
+            const label = (
+              <>
+                <span className={styles.stepperNumber} aria-hidden="true">
+                  {i + 1}
+                </span>
+                <span>{labels[v]}</span>
+              </>
+            );
+            return (
+              <li key={v} aria-current={v === view ? "step" : undefined} className={v === view ? styles.stepperCurrent : undefined}>
+                {reachable && v !== view ? (
+                  <button type="button" className={styles.stepperButton} onClick={() => go(v)}>
+                    {label}
+                  </button>
+                ) : (
+                  <span className={styles.stepperButton} aria-disabled={!reachable || undefined}>
+                    {label}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+
       <aside className={styles.aside} aria-label={t("Pedido e andamento", "Order and progress")}>
-        <Order compact={started} />
+        <Order compact={started} hideOnPhone={view !== "order"} />
         {showBar && <Progress run={run} running={running} onStop={stop} onResume={() => void start(true)} onRestart={() => void start(false)} />}
       </aside>
 
       <div className={styles.main}>
-        {!started && (
+
+        {view === "order" && (
           <section className={styles.startCard} aria-labelledby="start-heading">
-            <h2 id="start-heading" className={styles.startTitle}>
-              {t("Compare os orçamentos em um clique", "Compare the quotes in one click")}
+            <h2 id="start-heading" tabIndex={-1} className={styles.startTitle}>
+              {t("Compare os três orçamentos", "Compare the three quotes")}
             </h2>
-            <ol className={styles.howList}>
-              <li>{t("O agente lê os três orçamentos, do jeito que chegaram.", "The agent reads the three quotes, just as they arrived.")}</li>
-              <li>
-                {t(
-                  "Compara os preços na mesma unidade e confere CNPJ, prazo e validade.",
-                  "It compares prices in the same units and checks CNPJ, delivery and expiry.",
-                )}
-              </li>
-              <li>
-                {t(
-                  "Sugere onde comprar e escreve a mensagem ao fornecedor. Nada é enviado sem a sua aprovação.",
-                  "It suggests where to buy and writes the message to the supplier. Nothing is sent without your approval.",
-                )}
-              </li>
-            </ol>
+            <p className={styles.lead}>
+              {t(
+                "O agente lê os orçamentos ao lado, diz onde comprar mais barato sem risco e escreve a mensagem ao fornecedor. Nada é enviado sem a sua aprovação.",
+                "The agent reads the quotes on the side, says where to buy for less without risk and writes the message to the supplier. Nothing is sent without your approval.",
+              )}
+            </p>
             {locale === "en" && (
               <p className={styles.hint}>
                 The suppliers are Brazilian, so their quotes are in Portuguese. The agent answers in English.
               </p>
             )}
-            <RunOptions mode={mode} onChange={chooseMode} disabled={running} model={model} onStartModel={() => void startModel()} />
             <div className={styles.primaryRow}>
-              <Button size="lg" onClick={() => void start(false)} disabled={!canStart}>
-                {t("Iniciar análise", "Start the analysis")}
+              <Button size="lg" variant="primary" onClick={() => void start(false)} disabled={!canStart}>
+                {started ? t("Analisar de novo", "Analyse again") : t("Iniciar análise", "Start the analysis")}
               </Button>
               <span className={styles.hint}>
                 {mode === "demo" ? t("Leva uns 10 segundos.", "Takes about 10 seconds.") : t("No seu computador pode levar alguns minutos.", "On your computer it can take a few minutes.")}
               </span>
             </div>
+            {started && stepNav("order")}
+            <Disclosure
+              title={t("Opcional: rodar com um modelo neste computador", "Optional: run it with a model on this computer")}
+              summary={t("Sem isso, o agente usa respostas prontas para estes orçamentos.", "Without it, the agent uses answers written for these quotes.")}
+              openWhen={mode === "local"}
+            >
+              <RunOptions mode={mode} onChange={chooseMode} disabled={running} model={model} onStartModel={() => void startModel()} />
+            </Disclosure>
           </section>
         )}
 
@@ -277,13 +356,28 @@ function Run() {
           </Alert>
         )}
 
-        {(risksReady || showRecommendation) && (
+        {view === "result" && (
           <section className={styles.step} aria-labelledby="result-heading">
-            <StepHeading n={1} id="result-heading">
-              {t("Resultado", "Result")}
+            <StepHeading n={flow.indexOf("result") + 1} id="result-heading">
+              {t("Onde comprar", "Where to buy")}
             </StepHeading>
+            {!risksReady && !showRecommendation && (
+              <p className={styles.lead}>
+                {running
+                  ? t("O agente está lendo os orçamentos. O resultado aparece aqui.", "The agent is reading the quotes. The result shows up here.")
+                  : t("A análise não chegou ao resultado.", "The analysis didn't reach a result.")}
+              </p>
+            )}
             {risksReady && comparison && <Purchase comparison={comparison} />}
             {showRecommendation && (
+              <Disclosure
+                title={t("Por que o agente sugere isso", "Why the agent suggests this")}
+                summary={
+                  run.steps.recommend.state === "running"
+                    ? t("O agente está escrevendo a explicação…", "The agent is writing the explanation…")
+                    : t("A explicação do modelo, com os valores conferidos no cálculo.", "The model's explanation, with its figures checked against the calculation.")
+                }
+              >
               <div className={styles.recommendation}>
                 <h3 className={styles.subheading}>
                   {t("Recomendação", "Recommendation")} <Badge tone="ai">{t("Escrita pelo modelo", "Written by the model")}</Badge>
@@ -318,15 +412,17 @@ function Run() {
                   />
                 </div>
               </div>
+              </Disclosure>
             )}
+            {stepNav("result")}
           </section>
         )}
 
-        {risksReady && comparison && <Attention comparison={comparison} />}
+        {view === "check" && risksReady && comparison && <Attention comparison={comparison} n={flow.indexOf("check") + 1} nav={stepNav("check")} />}
 
-        {draft && (
+        {view === "message" && draft && (
           <section className={styles.step} aria-labelledby="draft-heading">
-            <StepHeading n={3} id="draft-heading">
+            <StepHeading n={flow.indexOf("message") + 1} id="draft-heading">
               {t("Mensagem ao fornecedor", "Message to the supplier")}
             </StepHeading>
             <p className={styles.lead}>
@@ -374,10 +470,16 @@ function Run() {
                 note("person", t(`Recusou o envio para ${draft.supplierName}: ${reason}`, `Rejected sending to ${draft.supplierName}: ${reason}`));
               }}
             />
+            {decision && (
+              <p className={styles.lead} role="status">
+                {t("Pronto. A demonstração termina aqui.", "Done. This is the end of the demo.")}
+              </p>
+            )}
+            {stepNav("message")}
           </section>
         )}
 
-        {started && !running && run.status !== "stopped" && (
+        {started && !running && run.status !== "stopped" && view === last && (
           <div className={styles.againRow}>
             <Button variant="secondary" onClick={() => void start(false)} disabled={!canStart}>
               {t("Analisar de novo", "Analyse again")}
@@ -385,6 +487,7 @@ function Run() {
           </div>
         )}
 
+        {started && (
         <div className={styles.more}>
           <h2 className={styles.moreTitle}>{t("Detalhes", "Details")}</h2>
           {comparison && (
@@ -480,16 +583,18 @@ function Run() {
             </div>
           </Disclosure>
         </div>
+        )}
       </div>
     </div>
   );
 }
 
 /** The order and the quotes that came in, at the top. Shorter once the run starts. */
-function Order({ compact }: { compact: boolean }) {
+function Order({ compact, hideOnPhone }: { compact: boolean; hideOnPhone: boolean }) {
   const { t, tr, qty } = useText();
+  const classes = [styles.order, compact && styles.orderCompact, hideOnPhone && styles.orderHiddenPhone].filter(Boolean).join(" ");
   return (
-    <section className={compact ? `${styles.order} ${styles.orderCompact}` : styles.order} aria-labelledby="order-heading">
+    <section className={classes} aria-labelledby="order-heading">
       <div className={styles.orderHead}>
         <h2 id="order-heading" className={styles.orderTitle}>
           {tr(demoRequest.title)}
@@ -678,7 +783,7 @@ function Progress({
 
 function StepHeading({ n, id, children }: { n: number; id: string; children: ReactNode }) {
   return (
-    <h2 id={id} className={styles.stepHeading}>
+    <h2 id={id} tabIndex={-1} className={styles.stepHeading}>
       <span className={styles.stepNumber} aria-hidden="true">
         {n}
       </span>
@@ -732,8 +837,8 @@ function Purchase({ comparison }: { comparison: Comparison }) {
 }
 
 /** The risks as one short list, serious ones first. */
-function Attention({ comparison }: { comparison: Comparison }) {
-  const { t, tr } = useText();
+function Attention({ comparison, n, nav }: { comparison: Comparison; n: number; nav: ReactNode }) {
+  const { t } = useText();
   const risks = comparison.risks;
   const serious = risks.filter((r) => r.severity === "danger").length;
   const rank = (severity: string) => (severity === "danger" ? 0 : 1);
@@ -748,7 +853,7 @@ function Attention({ comparison }: { comparison: Comparison }) {
     .sort((x, y) => rank(x.risks[0]!.severity) - rank(y.risks[0]!.severity));
   return (
     <section className={styles.step} aria-labelledby="attention-heading">
-      <StepHeading n={2} id="attention-heading">
+      <StepHeading n={n} id="attention-heading">
         {t("Antes de fechar, confira", "Before you close, check")}
       </StepHeading>
       {risks.length === 0 ? (
@@ -759,8 +864,27 @@ function Attention({ comparison }: { comparison: Comparison }) {
             {serious > 0 ? t(`${serious} ${serious === 1 ? "ponto grave" : "pontos graves"} e `, `${serious} serious and `) : ""}
             {t(`${risks.length - serious} de atenção.`, `${risks.length - serious} to watch.`)}
           </p>
+          {serious > 0 && <RiskGroups groups={groups.map((g) => ({ ...g, risks: g.risks.filter((r) => r.severity === "danger") }))} />}
+          {risks.length > serious && (
+            <Disclosure
+              title={t(`Ver os ${risks.length - serious} pontos de atenção`, `See the ${risks.length - serious} points to watch`)}
+              summary={t("Coisas para confirmar com os fornecedores.", "Things to confirm with the suppliers.")}
+            >
+              <RiskGroups groups={groups.map((g) => ({ ...g, risks: g.risks.filter((r) => r.severity !== "danger") }))} />
+            </Disclosure>
+          )}
+        </>
+      )}
+      {nav}
+    </section>
+  );
+}
+
+function RiskGroups({ groups }: { groups: { a: Comparison["analyses"][number]; risks: Comparison["risks"]; out: boolean }[] }) {
+  const { t, tr } = useText();
+  return (
           <div className={styles.riskGroups}>
-            {groups.map(({ a, risks, out }) => (
+            {groups.filter((g) => g.risks.length > 0).map(({ a, risks, out }) => (
               <section
                 key={a.quoteId}
                 className={`${styles.riskGroup} ${risks[0]!.severity === "danger" ? styles.riskDanger : styles.riskWarning}`}
@@ -783,9 +907,6 @@ function Attention({ comparison }: { comparison: Comparison }) {
               </section>
             ))}
           </div>
-        </>
-      )}
-    </section>
   );
 }
 

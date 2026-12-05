@@ -51,10 +51,12 @@ test("keeps the theme the person chose", async ({ page }) => {
 test("runs the demo in English, with the quotes left as the suppliers wrote them", async ({ page }) => {
   await page.goto("/en/demo");
   await page.getByRole("button", { name: "Start the analysis" }).click();
-  await expect(page.getByRole("heading", { name: "Message to the supplier" })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("region", { name: "Result" })).toContainText("Split the purchase between 2 suppliers");
+  await expect(page.getByRole("region", { name: "Where to buy" })).toContainText("Split the purchase between 2 suppliers", { timeout: 30_000 });
+  await page.getByRole("button", { name: "Next: check →" }).click();
   await expect(page.getByRole("region", { name: "Before you close, check" })).toContainText("Invalid CNPJ");
-  await expect(page.getByRole("textbox", { name: /Message to Bravo Office/ })).toHaveAttribute("lang", "pt-BR");
+  await page.getByRole("button", { name: "Next: message →" }).click();
+  await expect(page.getByRole("heading", { name: "Message to the supplier" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("textbox", { name: /Message to Bravo Office/ })).toHaveAttribute("lang", "en");
   for (const title of ["Item-by-item comparison", "Original quotes", "How the agent worked"]) await page.locator("summary", { hasText: title }).click();
   await expect(page.getByRole("heading", { name: "The agent's plan" })).toBeVisible();
   const { violations } = await new AxeBuilder({ page }).analyze();
