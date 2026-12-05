@@ -152,10 +152,15 @@ the model's.
 | Prompt | Model | Fields | Hallucination | Risk recall | Risk precision | p50 latency |
 | --- | --- | --- | --- | --- | --- | --- |
 | local-v2 | Qwen3.5 0.8B (q4, CPU, 4 threads) | 61.5% | 4.8% | 40.8% | 77.8% | 49.9 s |
-| local-v3 | Qwen3.5 0.8B (q4, CPU, 4 threads) | EVAL_PENDING | | | | |
+| local-v3 | Qwen3.5 0.8B (q4, CPU, 4 threads) | 97.5% | 7.2% | 99.0% | 97.1% | 11.8 s |
 
 local-v2 asked for the whole quote in one JSON answer; 38 of the 83 came back
-unreadable and count as zero. local-v3 asks the model only what code cannot settle.
+unreadable and count as zero. local-v3 asks the model only what code cannot settle. Every item, price, pack
+size and quantity now grades right; what the model still gets wrong is in the
+terms (supplier name, freight, payment days, delivery). Hallucination stays
+above the 2% bar: in 6 of 83 quotes the model gave a term the quote does not
+support. The check catches each one, and the page shows it as unverified
+instead of as a fact.
 
 ## Stack
 
@@ -168,7 +173,9 @@ TypeScript strict, Zod, Transformers.js running Qwen3.5 0.8B in a web worker, an
 - Postgres with Drizzle, accounts, and uploading your own quotes (PDF and
   photo).
 - Timing and memory on real phones and laptops; so far the model has run on
-  a desktop CPU and in headless Chromium.
+  a desktop CPU and in headless Chromium. There, without WebGPU and at low
+  CPU priority, the whole demo (three quotes, recommendation, message) took
+  21 minutes.
 
 ## Licence
 

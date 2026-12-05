@@ -153,10 +153,15 @@ tivesse escrito, tira nota máxima: o que o modelo real perder é dele.
 | Prompt | Modelo | Campos | Alucinação | Cobertura de riscos | Precisão de riscos | Latência p50 |
 | --- | --- | --- | --- | --- | --- | --- |
 | local-v2 | Qwen3.5 0.8B (q4, CPU, 4 threads) | 61,5% | 4,8% | 40,8% | 77,8% | 49,9 s |
-| local-v3 | Qwen3.5 0.8B (q4, CPU, 4 threads) | EVAL_PENDING | | | | |
+| local-v3 | Qwen3.5 0.8B (q4, CPU, 4 threads) | 97,5% | 7,2% | 99,0% | 97,1% | 11,8 s |
 
 A local-v2 pedia o orçamento inteiro num único JSON; 38 dos 83 voltaram
-ilegíveis e contam como zero. A local-v3 só pergunta ao modelo o que o código não resolve.
+ilegíveis e contam como zero. A local-v3 só pergunta ao modelo o que o código não resolve. Todos os itens,
+preços, embalagens e quantidades agora saem certos; o que o modelo ainda erra
+está nas condições (nome do fornecedor, frete, prazo de pagamento, entrega). A
+alucinação continua acima do limite de 2%: em 6 de 83 orçamentos o modelo deu
+uma condição sem apoio no texto. A conferência pega cada uma, e a página a
+mostra como não confirmada, não como fato.
 
 ## Tecnologias
 
@@ -168,7 +173,9 @@ TypeScript estrito, Zod, Transformers.js rodando o Qwen3.5 0.8B num web worker e
 
 - Postgres com Drizzle, contas e envio dos próprios orçamentos (PDF e foto).
 - Tempo e memória em celulares e notebooks de verdade; até agora o modelo rodou
-  numa CPU de desktop e no Chromium headless.
+  numa CPU de desktop e no Chromium headless. Ali, sem WebGPU e com a CPU em
+  prioridade baixa, a demonstração inteira (três orçamentos, recomendação e
+  mensagem) levou 21 minutos.
 
 ## Licença
 
