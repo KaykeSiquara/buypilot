@@ -8,19 +8,34 @@ const start = (page: Page) => page.getByRole("button", { name: "Iniciar análise
 const draftHeading = (page: Page) => page.getByRole("heading", { name: "Mensagem ao fornecedor" });
 const log = (page: Page) => page.getByRole("region", { name: "Histórico de decisões" });
 
+/** The details at the bottom are closed until asked for. */
+async function openDetails(page: Page, title: string) {
+  const summary = page.locator("summary", { hasText: title });
+  if (!(await summary.evaluate((s) => (s.parentElement as HTMLDetailsElement).open))) await summary.click();
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto("/demo");
+});
+
+test("opens on the order and a single thing to do", async ({ page }) => {
+  await expect(page.getByRole("heading", { name: "Compare os orçamentos em um clique" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Orçamentos recebidos" }).getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByRole("button", { name: "Iniciar análise" })).toBeEnabled();
+  // The agent's inner workings wait below, closed.
+  await expect(page.getByRole("heading", { name: "Plano do agente" })).toBeHidden();
 });
 
 test("reads the quotes, compares them and asks before sending", async ({ page }) => {
   await start(page);
   await expect(draftHeading(page)).toBeVisible({ timeout: 30_000 });
 
-  await expect(page.getByRole("table")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Riscos" })).toContainText("CNPJ inválido");
-  await expect(page.getByRole("region", { name: /Compra dividida/ })).toContainText("R$ 7.000,80");
+  await expect(page.getByRole("region", { name: "Resultado" })).toContainText("R$ 7.000,80");
+  await expect(page.getByRole("region", { name: "Antes de fechar, confira" })).toContainText("CNPJ inválido");
   // Every money value in the recommendation was traced back to the calculation.
   await expect(page.getByText(/Os 9 valores citados vêm do cálculo/)).toBeVisible();
+  await openDetails(page, "Comparativo item a item");
+  await expect(page.getByRole("table")).toBeVisible();
 
   const message = page.getByRole("textbox", { name: /Mensagem para/ });
   await message.fill(`${await message.inputValue()}\n\nObrigada!`);
@@ -29,6 +44,7 @@ test("reads the quotes, compares them and asks before sending", async ({ page })
 
   await expect(page.getByText("Aprovado por você.")).toBeVisible();
   await expect(message).toBeDisabled();
+  await openDetails(page, "Como o agente trabalhou");
   await expect(log(page)).toContainText("Aprovou o envio para Bravo Office, com edições. Envio simulado.");
 });
 
@@ -42,6 +58,7 @@ test("does not let a rejection through without a reason", async ({ page }) => {
 
   await page.getByRole("textbox", { name: "Motivo da recusa" }).fill("Vou ligar para o fornecedor.");
   await page.getByRole("button", { name: "Confirmar recusa" }).click();
+  await openDetails(page, "Como o agente trabalhou");
   await expect(log(page)).toContainText("Recusou o envio para Bravo Office: Vou ligar para o fornecedor.");
 });
 
@@ -52,6 +69,7 @@ test("stops, takes a step out of the plan and resumes without reading again", as
   await page.getByRole("button", { name: "Parar" }).click();
   await expect(page.getByRole("button", { name: "Retomar" })).toBeVisible();
 
+  // Stopping opens the plan, so it can be edited.
   await page.getByRole("button", { name: "Tirar do plano: Rascunhar a mensagem ao fornecedor" }).click();
   await page.getByRole("button", { name: "Retomar" }).click();
 
@@ -67,6 +85,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await start(page);
     await expect(draftHeading(page)).toBeVisible({ timeout: 30_000 });
+    for (const title of ["Comparativo item a item", "Orçamentos originais", "Como o agente trabalhou"]) await openDetails(page, title);
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   });
@@ -75,8 +94,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 test("in local mode, says the model's size and waits for it before starting", async ({ page }) => {
   // The model is 550 MB: these tests never fetch it.
   await page.route("https://huggingface.co/**", (route) => route.abort());
-  await page.locator("summary", { hasText: "Modo:" }).click();
-  await page.getByRole("combobox", { name: "Modo" }).selectOption("local");
+  await page.getByRole("radio", { name: /Modelo neste computador/ }).check();
   await expect(page.getByRole("button", { name: "Iniciar análise" })).toBeDisabled();
   await expect(page.getByText("sem enviar nada a servidor", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Baixar o modelo (550 MB)" })).toBeVisible();
@@ -85,6 +103,9 @@ test("in local mode, says the model's size and waits for it before starting", as
 test("does not scroll sideways", async ({ page }) => {
   await start(page);
   await expect(draftHeading(page)).toBeVisible({ timeout: 30_000 });
+  for (const title of ["Comparativo item a item", "Orçamentos originais", "Como o agente trabalhou"]) await openDetails(page, title);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+  // On a phone, wide content widens the layout viewport instead of overflowing it.
+  expect(await page.evaluate(() => innerWidth)).toBe(page.viewportSize()!.width);
 });

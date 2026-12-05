@@ -82,7 +82,8 @@ npm run dev
 
 Abra http://localhost:3000/demo.
 
-Para rodar o modelo no navegador, escolha "Neste computador" nos ajustes; na
+Para rodar o modelo no navegador, escolha "Modelo neste computador" em "Como
+rodar"; na
 primeira vez ele baixa uns 550 MB do Hugging Face, e o navegador guarda.
 
 ## Verificações

@@ -79,8 +79,8 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000/demo. Choose "Neste computador" in the settings to
-run the model in the browser; the first time it downloads about 550 MB from
+Open http://localhost:3000/demo. Under "Como rodar", choose "Modelo neste computador"
+to run the model in the browser; the first time it downloads about 550 MB from
 Hugging Face, and the browser keeps it.
 
 ## Checks
