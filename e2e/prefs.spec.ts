@@ -3,24 +3,28 @@ import { expect, test } from "@playwright/test";
 
 test.describe.configure({ timeout: 60_000 });
 
-test.describe("a Portuguese browser", () => {
-  test.use({ locale: "pt-BR" });
-  test("lands on /pt", async ({ page }) => {
-    await page.goto("/");
-    await expect(page).toHaveURL(/\/pt$/);
-    await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
-  });
+test("a first visit asks for the language before the site, then remembers it", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Choose your language");
+  await page.getByRole("link", { name: /Português \(Brasil\)/ }).click();
+  await expect(page).toHaveURL(/\/pt$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/pt$/);
 });
 
-test.describe("an English browser", () => {
-  test.use({ locale: "en-US" });
-  test("lands on /en, and old links to /demo still work", async ({ page }) => {
-    await page.goto("/");
-    await expect(page).toHaveURL(/\/en$/);
-    await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await page.goto("/demo");
-    await expect(page).toHaveURL(/\/en\/demo$/);
-  });
+test("old links to /demo ask first, then open the demo in that language", async ({ page }) => {
+  await page.goto("/demo");
+  await page.getByRole("link", { name: /English/ }).click();
+  await expect(page).toHaveURL(/\/en\/demo$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+});
+
+test("the language choice has no axe violations", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForTimeout(500);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
 });
 
 test("switches language on the same page and remembers it", async ({ page }) => {
