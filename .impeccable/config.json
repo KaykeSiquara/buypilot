@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/ui/LandingMotion.tsx"
+        ],
+        "createdAt": "2026-12-06T05:24:38.934Z",
+        "reason": "Claude: the two solid layers are the scroll word-reveal from the Mixpanel reference (faint to full text colour), not a decorative gradient"
+      }
+    ]
+  }
+}

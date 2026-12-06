@@ -7,8 +7,10 @@
   min-height: 100svh;
   padding: var(--ss-space-6) var(--page-pad, 1.25rem);
   background:
-    linear-gradient(rgb(8 20 48 / 0.55), rgb(8 20 48 / 0.55)),
-    url("/img/photo-f192662335-1280.webp") center / cover no-repeat;
+    radial-gradient(55% 60% at 15% 15%, color-mix(in oklab, var(--ss-accent) 40%, transparent), transparent 70%),
+    radial-gradient(50% 55% at 90% 25%, color-mix(in oklab, #38bdf8 45%, transparent), transparent 70%),
+    radial-gradient(60% 55% at 50% 100%, color-mix(in oklab, #93c5fd 50%, transparent), transparent 70%),
+    var(--ss-bg);
 }
 
 .box {
