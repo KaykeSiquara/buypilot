@@ -21,7 +21,7 @@ export function SiteHeader({ locale, children, overlay = false }: { locale: Loca
           </nav>
         )}
         <div className={styles.prefs}>
-          <ThemeToggle label={t("Tema escuro", "Dark theme")} />
+          <ThemeToggle label={t("Tema", "Theme")} light={t("Tema claro", "Light theme")} dark={t("Tema escuro", "Dark theme")} />
           <LangSwitch current={locale} />
         </div>
       </div>

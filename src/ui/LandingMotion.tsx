@@ -97,15 +97,23 @@ export function LandingMotion() {
         };
         words.forEach((w, i) => gsap.set(w, { visibility: "visible", yPercent: i === 0 ? 0 : 110 }));
         fit();
-        const id = window.setInterval(() => {
+        // Timed on GSAP's own clock, which stops while the tab is hidden, so
+        // turns never pile up and play on top of each other on return.
+        let call: gsap.core.Tween | null = null;
+        const turn = () => {
           const next = (at + 1) % words.length;
-          gsap.to(words[at] ?? [], { yPercent: -110, duration: 0.5, ease: "power3.in" });
-          gsap.fromTo(words[next] ?? [], { yPercent: 110 }, { yPercent: 0, duration: 0.6, ease: "back.out(1.8)", delay: 0.25 });
+          words.forEach((w, i) => {
+            if (i !== at && i !== next) gsap.set(w, { yPercent: 110, overwrite: true });
+          });
+          gsap.to(words[at] ?? [], { yPercent: -110, duration: 0.5, ease: "power3.in", overwrite: true });
+          gsap.fromTo(words[next] ?? [], { yPercent: 110 }, { yPercent: 0, duration: 0.6, ease: "back.out(1.8)", delay: 0.25, overwrite: true });
           at = next;
           fit();
-        }, 2400);
+          call = gsap.delayedCall(2.4, turn);
+        };
+        call = gsap.delayedCall(2.4, turn);
         return () => {
-          window.clearInterval(id);
+          call?.kill();
           pill.style.width = "";
           words.forEach((w) => gsap.set(w, { clearProps: "all" }));
         };

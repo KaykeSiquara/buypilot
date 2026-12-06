@@ -1,26 +1,17 @@
 /* Layout only. Components bring their own styles from S-System, in cascade
    layers, so nothing here should restyle a component's insides. */
 
+/* The landing kit's colours (src/ui/kit.module.css), doubled to win over its defaults. */
+.shell.shell {
+  --kit-b: #38bdf8;
+  --kit-c: #93c5fd;
+  --kit-serif: var(--font-serif), ui-serif, Georgia, serif;
+}
+
 .page {
   width: min(var(--page-max), 100% - 2 * var(--page-pad));
   margin: 0 auto;
-  padding-block: var(--ss-space-5) var(--ss-space-7);
-}
-
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--ss-space-2) var(--ss-space-4);
-  margin-bottom: var(--ss-space-5);
-}
-
-.title {
-  margin: 0;
-  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
-  font-weight: 400;
-  line-height: 1.1;
-  letter-spacing: -0.035em;
+  padding-bottom: var(--ss-space-8, 6rem);
 }
 
 /* One column, one thing after the other, in the order they are needed. */

@@ -1,0 +1,51 @@
+/* The theme switch: a sun and a moon side by side in one pill; the theme on
+   show is the filled one. */
+.switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--ss-border);
+  border-radius: 999px;
+  background: var(--ss-surface);
+}
+
+.switch button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ss-text-muted);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.switch button:hover {
+  color: var(--ss-text);
+}
+
+.switch button[aria-pressed="true"] {
+  background: var(--ss-accent);
+  color: var(--ss-on-accent);
+}
+
+.switch button:focus-visible {
+  outline: 2px solid var(--ss-focus);
+  outline-offset: 2px;
+}
+
+.switch svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch button {
+    transition: none;
+  }
+}

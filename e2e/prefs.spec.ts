@@ -48,7 +48,7 @@ test("keeps the theme the person chose", async ({ page }) => {
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-ss-theme", "dark");
   await expect(page.getByRole("button", { name: "Tema escuro" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Tema escuro" }).click();
+  await page.getByRole("button", { name: "Tema claro" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-ss-theme", "light");
 });
 
