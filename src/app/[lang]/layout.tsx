@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Epilogue, JetBrains_Mono } from "next/font/google";
+import { Epilogue, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 import Script from "next/script";
 import "@kaykesiquara/s-system/styles.css";
@@ -10,6 +10,8 @@ import { THEME_SCRIPT } from "@/ui/ThemeToggle";
 // Self-hosted at build time: no request goes to Google when the page opens.
 const sans = Epilogue({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
+// The landing's accent: one word of a heading set in an italic serif.
+const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: "italic", variable: "--font-serif", display: "swap" });
 
 export function generateStaticParams() {
   return LOCALES.map((lang) => ({ lang }));
@@ -34,7 +36,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   if (!hasLocale(lang)) notFound();
   return (
     // The theme script sets data-ss-theme before React hydrates.
-    <html lang={HTML_LANG[lang]} className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang={HTML_LANG[lang]} className={`${sans.variable} ${mono.variable} ${serif.variable}`} suppressHydrationWarning>
       <body className="ss-root">
         <Script id="theme" strategy="beforeInteractive">
           {THEME_SCRIPT}

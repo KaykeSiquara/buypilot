@@ -5,11 +5,12 @@ import { LangSwitch } from "./LangSwitch";
 import { ThemeToggle } from "./ThemeToggle";
 import styles from "./site.module.css";
 
-/** Brand, the page's own links, and the two preferences. Same on every page. */
-export function SiteHeader({ locale, children }: { locale: Locale; children?: ReactNode }) {
+/** Brand, the page's own links, and the two preferences. Same on every page;
+ *  `overlay` floats it as a glass bar over the landing's photograph. */
+export function SiteHeader({ locale, children, overlay = false }: { locale: Locale; children?: ReactNode; overlay?: boolean }) {
   const t = pick(locale);
   return (
-    <header className={`${styles.header} nav`}>
+    <header className={`${styles.header} ${overlay ? styles.overlay : ""} nav`}>
       <div className={styles.bar}>
         <Link href={`/${locale}`} className={styles.brand}>
           BuyPilot

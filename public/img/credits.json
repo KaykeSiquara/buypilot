@@ -1,0 +1,37 @@
+{
+ "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
+ "photos": [
+  {
+   "file": "photo-f85148847.webp",
+   "files": [
+    "photo-f85148847-500.webp",
+    "photo-f85148847-960.webp",
+    "photo-f85148847.webp"
+   ],
+   "id": "f85148847",
+   "alt": "Cumulus clouds in Russia. img 064",
+   "by": "Dmitry Makeev",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Cumulus_clouds_in_Russia._img_064.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f192662335.webp",
+   "files": [
+    "photo-f192662335-500.webp",
+    "photo-f192662335-960.webp",
+    "photo-f192662335-1280.webp",
+    "photo-f192662335.webp",
+    "photo-f192662335-780x975.webp"
+   ],
+   "id": "f192662335",
+   "alt": "The sky is beautiful with cumulus clouds",
+   "by": "Nana Hemaa N.A",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:The_sky_is_beautiful_with_cumulus_clouds.jpg",
+   "source": "Wikimedia Commons"
+  }
+ ]
+}

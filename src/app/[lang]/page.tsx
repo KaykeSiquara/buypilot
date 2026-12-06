@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DEMO_TODAY, demoRequest, demoSources } from "@/demo/data";
@@ -147,7 +146,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
   return (
     <>
-      <SiteHeader locale={lang}>
+      <SiteHeader locale={lang} overlay>
         <a href="#como-funciona">{t("Como funciona", "How it works")}</a>
         <a href="#teste">{t("Teste", "Testing")}</a>
         <Link href={demo}>{t("Demonstração", "Demo")}</Link>
@@ -156,33 +155,54 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
       <main>
         <section className={styles.hero} aria-labelledby="hero-heading">
-          <div className={`${styles.wrap} wrap`}>
-            <div className={styles.heroCopy}>
-              <h1 id="hero-heading" className={styles.headline} data-enter>
-                {t("Agente de compras para pequenas empresas", "A purchasing agent for small businesses")}
-              </h1>
-              <p className={styles.lead} data-enter>
-                {t(
-                  "Mande os orçamentos como chegaram. Ele compara preço, frete e prazo, aponta o que conferir e rascunha a resposta ao fornecedor. Nada sai sem a sua aprovação.",
-                  "Hand it the quotes as they arrived. It compares price, freight and delivery, flags what to check and drafts the reply to the supplier. Nothing goes out without your approval.",
-                )}
-              </p>
-              <div className={styles.ctaRow} data-enter>
-                <Link href={demo} className={styles.cta}>
-                  {t("Testar a demo", "Try the demo")}
-                </Link>
-                <a href="#como-funciona" className={styles.ctaLink}>
-                  {t("Ver como funciona", "See how it works")}
-                </a>
-              </div>
-              <p className={styles.fact} data-enter>
-                {t(
-                  "Testado em 83 orçamentos com gabarito: 97,5% dos campos lidos certo.",
-                  "Tested on 83 quotes with an answer key: 97.5% of fields read correctly.",
-                )}
-              </p>
-            </div>
+          <div className={styles.heroMedia} aria-hidden="true">
+            <picture data-hero-bg>
+              <source media="(max-width: 39.99rem)" srcSet="/img/photo-f192662335-780x975.webp" />
+              <img
+                src="/img/photo-f192662335.webp"
+                srcSet="/img/photo-f192662335-500.webp 500w, /img/photo-f192662335-960.webp 960w, /img/photo-f192662335-1280.webp 1280w, /img/photo-f192662335.webp 1920w"
+                sizes="100vw"
+                width={1920}
+                height={865}
+                alt=""
+                fetchPriority="high"
+                decoding="async"
+              />
+            </picture>
+          </div>
 
+          <div className={`${styles.wrap} ${styles.heroCopy} wrap`}>
+            <p className={styles.eyebrow} data-enter>
+              {t("Testado em 83 orçamentos com gabarito", "Tested on 83 quotes with an answer key")}
+            </p>
+            <h1 id="hero-heading" className={styles.headline} data-enter>
+              {lang === "pt" ? (
+                <>
+                  Agente de compras para <em className={styles.serif}>pequenas empresas</em>
+                </>
+              ) : (
+                <>
+                  A purchasing agent for <em className={styles.serif}>small businesses</em>
+                </>
+              )}
+            </h1>
+            <p className={styles.lead} data-enter>
+              {t(
+                "Mande os orçamentos como chegaram. Ele compara preço, frete e prazo, aponta o que conferir e rascunha a resposta ao fornecedor. Nada sai sem a sua aprovação.",
+                "Hand it the quotes as they arrived. It compares price, freight and delivery, flags what to check and drafts the reply to the supplier. Nothing goes out without your approval.",
+              )}
+            </p>
+            <div className={styles.ctaRow} data-enter>
+              <Link href={demo} className={styles.cta}>
+                {t("Testar a demo", "Try the demo")}
+              </Link>
+              <a href="#como-funciona" className={styles.ctaGhost}>
+                {t("Ver como funciona", "See how it works")}
+              </a>
+            </div>
+          </div>
+
+          <div className={`${styles.wrap} ${styles.heroFrame} wrap`} data-rise>
             <div
               className={styles.frame}
               data-enter
@@ -193,12 +213,19 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
               )}
             >
               <div className={styles.frameBar}>
+                <span className={styles.frameDots} aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
                 <span>{tr(demoRequest.title)}</span>
                 <span className={styles.frameMeta}>{t("3 orçamentos", "3 quotes")}</span>
               </div>
               <div className={styles.frameBody}>
-                <p className={styles.frameLabel}>{t(`Dividir a compra entre ${parts.length} fornecedores`, `Split the purchase between ${parts.length} suppliers`)}</p>
-                <p className={styles.frameTotal}>{brl(result.split.total)}</p>
+                <div className={styles.frameSum}>
+                  <p className={styles.frameLabel}>{t(`Dividir a compra entre ${parts.length} fornecedores`, `Split the purchase between ${parts.length} suppliers`)}</p>
+                  <p className={styles.frameTotal}>{brl(result.split.total)}</p>
+                </div>
                 <ul className={styles.frameParts}>
                   {parts.map((p) => (
                     <li key={p.quoteId}>
@@ -216,8 +243,17 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         <section id="como-funciona" className={styles.how} aria-labelledby="how-heading" data-steps>
           <div className={`${styles.wrap} wrap`}>
             <div className={styles.howHead}>
+              <p className={styles.kicker}>{t("Como funciona", "How it works")}</p>
               <h2 id="how-heading" className={styles.sectionTitle}>
-                {t("Como funciona, em três passos", "How it works, in three steps")}
+                {lang === "pt" ? (
+                  <>
+                    Do orçamento à resposta, <em className={styles.serif}>em três passos</em>
+                  </>
+                ) : (
+                  <>
+                    From quote to reply, <em className={styles.serif}>in three steps</em>
+                  </>
+                )}
               </h2>
               {/* Desktop with motion only: a quiet sign that the steps move with the scroll. */}
               <span className={styles.scrollCue} data-scroll-hint aria-hidden="true" />
@@ -230,7 +266,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                 <div key={s.title} className={styles.step} data-step>
                   <div className={styles.stepText}>
                     <span className={styles.stepNumber} aria-hidden="true">
-                      {i + 1}
+                      {String(i + 1).padStart(2, "0")}
                     </span>
                     <h3 className={styles.stepTitle}>{s.title}</h3>
                     <p>{s.text}</p>
@@ -244,11 +280,20 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           </div>
         </section>
 
-        <section id="teste" className={styles.section} aria-labelledby="proof-heading">
-          <div className={`${styles.wrap} ${styles.proofWrap} wrap`}>
-            <div className={styles.sectionHead}>
+        <section id="teste" className={styles.proof} aria-labelledby="proof-heading">
+          <div className={`${styles.wrap} wrap`}>
+            <div className={styles.proofHead}>
+              <p className={styles.kicker}>{t("Teste", "Testing")}</p>
               <h2 id="proof-heading" className={styles.sectionTitle}>
-                {t("Testado com gabarito", "Tested against an answer key")}
+                {lang === "pt" ? (
+                  <>
+                    Testado <em className={styles.serif}>com gabarito</em>
+                  </>
+                ) : (
+                  <>
+                    Tested against <em className={styles.serif}>an answer key</em>
+                  </>
+                )}
               </h2>
               <p className={styles.sectionLead}>
                 {t(
@@ -257,39 +302,46 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                 )}
               </p>
             </div>
-            <table className={styles.proof}>
-              <caption className={styles.srOnly}>{t("Resultado do teste", "Test results")}</caption>
-              <tbody>
-                {proofRows.map((row) => (
-                  <tr key={row.en}>
-                    <th scope="row">{t(row.pt, row.en)}</th>
-                    <td>
-                      <span className={styles.srOnly}>{pct(row.value)}%</span>
-                      <span className={styles.proofValue} aria-hidden="true" data-count={row.value} data-digits={row.digits} data-suffix="%">
-                        {pct(row.value)}%
-                      </span>
-                      <span className={styles.proofBar} style={{ "--v": `${row.value}%` } as CSSProperties} aria-hidden="true" data-count-bar />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ul className={styles.stats}>
+              {proofRows.map((row) => (
+                <li key={row.en} className={styles.stat}>
+                  <span className={styles.srOnly}>{pct(row.value)}%</span>
+                  <span className={styles.statValue} aria-hidden="true" data-count={row.value} data-digits={row.digits} data-suffix="%">
+                    {pct(row.value)}%
+                  </span>
+                  <span className={styles.statLabel}>{t(row.pt, row.en)}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
-        <section className={styles.band} aria-labelledby="try-heading">
-          <div className={`${styles.wrap} ${styles.closeWrap} wrap`}>
-            <h2 id="try-heading" className={styles.bandTitle}>
+        <section className={styles.close} aria-labelledby="try-heading">
+          <div className={styles.closeMedia} data-expand aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element -- the sizes are already cut */}
+            <img
+              src="/img/photo-f85148847.webp"
+              srcSet="/img/photo-f85148847-500.webp 500w, /img/photo-f85148847-960.webp 960w, /img/photo-f85148847.webp 1280w"
+              sizes="100vw"
+              width={1280}
+              height={853}
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <div className={styles.closeCard}>
+            <h2 id="try-heading" className={styles.closeTitle}>
               {t("Teste com três orçamentos de exemplo", "Try it with three sample quotes")}
             </h2>
-            <p className={styles.bandText}>
+            <p className={styles.closeText}>
               {t("Dados fictícios, leva uns 10 segundos. Nada é enviado de verdade.", "Made-up data, about 10 seconds. Nothing is really sent.")}
             </p>
             <div className={styles.ctaRow}>
-              <Link href={demo} className={`${styles.cta} ${styles.bandCta}`}>
+              <Link href={demo} className={`${styles.cta} ${styles.ctaSolid}`}>
                 {t("Testar a demo", "Try the demo")}
               </Link>
-              <a href={github} className={styles.bandLink}>
+              <a href={github} className={styles.textLink}>
                 {t("Ver o código no GitHub", "See the code on GitHub")}
               </a>
             </div>
@@ -298,11 +350,18 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       </main>
 
       <footer className={`${styles.footer} closing`}>
-        <div className={`${styles.wrap} wrap`}>
-          <span>BuyPilot</span>
+        <div className={`${styles.wrap} ${styles.footRow} wrap`}>
+          <span className={styles.footBrand}>BuyPilot</span>
           <span>{t("Dados fictícios. Nada é enviado de verdade.", "Made-up data. Nothing is really sent.")}</span>
           <a href={github}>{t("Código no GitHub", "Code on GitHub")}</a>
         </div>
+        <p className={`${styles.wrap} ${styles.credits} wrap`}>
+          {t("Fotos", "Photos")}:{" "}
+          <a href="https://commons.wikimedia.org/wiki/File:The_sky_is_beautiful_with_cumulus_clouds.jpg">Nana Hemaa N.A</a> (CC0),{" "}
+          <a href="https://commons.wikimedia.org/wiki/File:Cumulus_clouds_in_Russia._img_064.jpg">Dmitry Makeev</a> (
+          <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>), Wikimedia Commons
+        </p>
+        <p className={styles.wordmark} data-word="BuyPilot" aria-hidden="true" />
       </footer>
     </>
   );

@@ -6,10 +6,19 @@
   place-items: center;
   min-height: 100svh;
   padding: var(--ss-space-6) var(--page-pad, 1.25rem);
+  background:
+    linear-gradient(rgb(8 20 48 / 0.55), rgb(8 20 48 / 0.55)),
+    url("/img/photo-f192662335-1280.webp") center / cover no-repeat;
 }
 
 .box {
+  box-sizing: border-box;
   width: min(40rem, 100%);
+  padding: clamp(1.5rem, 5vw, 2.75rem);
+  border: 1px solid var(--ss-border);
+  border-radius: 1.75rem;
+  background: var(--ss-bg);
+  box-shadow: 0 40px 80px -40px rgb(0 0 0 / 0.6);
   animation: rise var(--ss-motion-duration-slow) var(--ss-motion-easing-standard) both;
 }
 

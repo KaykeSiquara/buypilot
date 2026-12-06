@@ -27,12 +27,11 @@ for (const lang of ["pt", "en"] as const) {
   }
 }
 
-test("puts the product beside the words on a desktop and under them on a phone", async ({ page, isMobile }) => {
+test("puts the product under the words", async ({ page }) => {
   await page.goto("/pt");
   const words = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
   const frame = (await page.getByRole("img", { name: /Resultado da demonstração/ }).boundingBox())!;
-  if (isMobile) expect(frame.y).toBeGreaterThan(words.y + words.height);
-  else expect(frame.x).toBeGreaterThan(words.x + words.width);
+  expect(frame.y).toBeGreaterThan(words.y + words.height);
 });
 
 test("ends with a button to the demo after the explanation", async ({ page }) => {
@@ -46,7 +45,7 @@ test("shows every step and its picture when motion is reduced", async ({ page })
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/pt");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const how = page.getByRole("region", { name: "Como funciona, em três passos" });
+  const how = page.getByRole("region", { name: "Do orçamento à resposta, em três passos" });
   await expect(how.getByRole("heading", { level: 3 })).toHaveCount(3);
   for (const panel of await how.locator("[data-step-panel]").all()) await expect(panel).toBeVisible();
 });

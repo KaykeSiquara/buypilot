@@ -9,7 +9,10 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 // - [data-steps]: on desktop the steps play as one pinned screen, the
 //   picture changing with the step ([data-step], [data-step-panel]) and a
 //   quiet cue to keep scrolling ([data-scroll-hint]);
-// - [data-count]: a figure counts up the first time it is seen.
+// - [data-count]: a figure counts up the first time it is seen;
+// - [data-hero-bg]: the photograph settles on load and drifts with the scroll;
+// - [data-rise]: the product rises out of the photograph as it comes up;
+// - [data-expand]: the closing photograph opens out to the screen's edges.
 // THEME_SCRIPT sets html[data-motion="on"] only when the person has not
 // asked for reduced motion; without it nothing here moves.
 export function LandingMotion() {
@@ -24,6 +27,21 @@ export function LandingMotion() {
       // CSS hides them until this point; from here GSAP holds their opacity.
       enter.forEach((el) => el.setAttribute("data-entered", ""));
       gsap.fromTo(enter, { autoAlpha: 0, y: 28 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: "power3.out", stagger: 0.09 });
+
+      const bg = document.querySelector<HTMLElement>("[data-hero-bg]");
+      if (bg) {
+        gsap.fromTo(bg, { scale: 1.12 }, { scale: 1, duration: 2.4, ease: "power2.out" });
+        gsap.to(bg, { yPercent: 14, ease: "none", scrollTrigger: { trigger: bg.closest("section"), start: "top top", end: "bottom top", scrub: true } });
+      }
+      gsap.utils.toArray<HTMLElement>("[data-rise]").forEach((el) => {
+        gsap.fromTo(el, { y: 80, scale: 0.94 }, { y: 0, scale: 1, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "top 30%", scrub: 0.6 } });
+      });
+      gsap.utils.toArray<HTMLElement>("[data-expand]").forEach((el) => {
+        const scroll = { trigger: el, start: "top 90%", end: "top 10%", scrub: 0.6 };
+        gsap.fromTo(el, { clipPath: "inset(7% 9% round 2rem)" }, { clipPath: "inset(0% 0% round 0rem)", ease: "none", scrollTrigger: scroll });
+        const img = el.querySelector("img");
+        if (img) gsap.fromTo(img, { scale: 1.15 }, { scale: 1, ease: "none", scrollTrigger: { ...scroll } });
+      });
 
       const counts = gsap.utils.toArray<HTMLElement>("[data-count]");
       const finals = counts.map((el) => el.textContent);

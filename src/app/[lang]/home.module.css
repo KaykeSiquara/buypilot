@@ -1,7 +1,9 @@
-/* The home page. Phone: one column, the product frame under the words, steps
-   as a plain list, the call to action full width. Desktop: words and product
-   side by side on the first screen, steps in a row of five, the test beside
-   its explanation. */
+/* The home page, in the manner of the reference sites: a full-bleed sky with
+   the headline set large over it, the product rising out of the photograph,
+   one idea per screen after it, a dark band for the figures and a closing
+   photograph that opens up to the edges. Phone: one column, the product under
+   the words, steps as a plain list. Desktop: the steps pinned beside one
+   changing picture. */
 
 .wrap {
   /* The box is the text's edge: the gutter sits outside it. */
@@ -18,82 +20,187 @@
   white-space: nowrap;
 }
 
-/* Hero */
-
-.hero {
-  padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(3rem, 8vw, 6rem);
+/* One word of a heading in an italic serif, the references' signature. */
+.serif {
+  font-family: var(--font-serif), ui-serif, Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
-.hero > .wrap {
-  display: grid;
-  gap: clamp(2.5rem, 6vw, 4.5rem);
-  align-items: center;
+.kicker {
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-family: var(--ss-font-family-mono);
+  font-size: var(--ss-font-size-xs);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Hero: the sky fills the first screen; the words sit on it in white. */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(7.5rem, 17vh, 10rem) 0;
+  color: #fff;
+}
+
+.heroMedia {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.heroMedia picture,
+.heroMedia img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.heroMedia img {
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+
+/* A navy veil keeps white text above 4.5:1 on the brightest cloud, then the
+   photograph melts into the page under the product. */
+.heroMedia::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgb(8 20 48 / 0.5) 0%, rgb(8 20 48 / 0.42) 38%, rgb(8 20 48 / 0.18) 62%, transparent 78%),
+    linear-gradient(0deg, var(--ss-bg) 0%, color-mix(in oklab, var(--ss-bg) 0%, transparent) 30%);
 }
 
 .heroCopy {
   display: grid;
+  justify-items: center;
   gap: var(--ss-space-5);
-  justify-items: start;
+  text-align: center;
+}
+
+.eyebrow {
+  margin: 0;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid rgb(255 255 255 / 0.32);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  backdrop-filter: blur(10px);
+  font-family: var(--ss-font-family-mono);
+  font-size: var(--ss-font-size-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .headline {
   margin: 0;
-  font-size: clamp(2.5rem, 6.4vw, 5rem);
+  max-width: 21ch;
+  font-size: clamp(2.75rem, 6.4vw, 5.75rem);
   font-weight: 400;
-  line-height: 1.02;
-  letter-spacing: -0.045em;
+  line-height: 0.98;
+  letter-spacing: -0.05em;
   text-wrap: balance;
+  text-shadow: 0 2px 24px rgb(8 20 48 / 0.25);
+}
+
+.headline .serif {
+  font-size: 1.08em;
 }
 
 .lead {
   margin: 0;
-  max-width: 36rem;
+  max-width: 38rem;
+  color: rgb(255 255 255 / 0.92);
   font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
   line-height: 1.55;
-  color: var(--ss-text-muted);
 }
 
 .ctaRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ss-space-3) var(--ss-space-4);
-  width: 100%;
+  justify-content: center;
+  gap: var(--ss-space-3);
 }
 
-.cta {
+.cta,
+.ctaGhost {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: var(--ss-space-2);
   min-height: 3.25rem;
   padding-inline: 1.75rem;
-  border-radius: var(--ss-radius-md);
-  background: var(--ss-accent);
-  color: var(--ss-on-accent);
+  border-radius: 999px;
   font-size: 1.0625rem;
   font-weight: 500;
   text-decoration: none;
   transition:
     transform var(--ss-motion-duration-fast) var(--ss-motion-easing-standard),
-    background-color var(--ss-motion-duration-fast) var(--ss-motion-easing-standard);
+    background-color var(--ss-motion-duration-fast) var(--ss-motion-easing-standard),
+    box-shadow var(--ss-motion-duration-fast) var(--ss-motion-easing-standard);
 }
 
-.cta:hover {
-  background: var(--ss-accent-hover);
+/* On the photograph: a white pill and a frosted one. */
+.cta {
+  background: #fff;
+  color: #0f1b33;
+  box-shadow: 0 10px 30px -14px rgb(8 20 48 / 0.6);
+}
+
+.cta::after {
+  content: "→";
+  transition: transform var(--ss-motion-duration-fast) var(--ss-motion-easing-standard);
+}
+
+.ctaGhost {
+  border: 1px solid rgb(255 255 255 / 0.4);
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  backdrop-filter: blur(10px);
 }
 
 @media (hover: hover) {
-  .cta:hover {
-    transform: translateY(-1px);
+  .cta:hover,
+  .ctaGhost:hover {
+    transform: translateY(-2px);
+  }
+
+  .cta:hover::after {
+    transform: translateX(3px);
+  }
+
+  .ctaGhost:hover {
+    background: rgb(255 255 255 / 0.2);
   }
 }
 
-.cta:active {
+.cta:active,
+.ctaGhost:active {
   transform: translateY(1px);
 }
 
-.ctaLink,
-.bandLink {
+.hero :focus-visible {
+  outline-color: #fff;
+}
+
+/* Off the photograph the main action takes the accent. */
+.ctaSolid {
+  background: var(--ss-accent);
+  color: var(--ss-on-accent);
+  box-shadow: none;
+}
+
+.ctaSolid:hover {
+  background: var(--ss-accent-hover);
+}
+
+.textLink {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
@@ -105,42 +212,50 @@
   transition: text-underline-offset var(--ss-motion-duration-fast) var(--ss-motion-easing-standard);
 }
 
-.ctaLink:hover,
-.bandLink:hover {
+.textLink:hover {
   text-underline-offset: 0.45em;
 }
 
-.fact {
-  margin: 0;
-  padding-top: var(--ss-space-4);
-  border-top: 1px solid var(--ss-border);
-  width: 100%;
-  max-width: 36rem;
-  font-size: var(--ss-font-size-sm);
-  color: var(--ss-text-muted);
+/* The product rises out of the sky: the demo's real result, drawn in HTML. */
+
+.heroFrame {
+  margin-top: clamp(3rem, 6vw, 4.5rem);
+  color: var(--ss-text);
 }
 
-/* The product frame: the demo's real result, drawn in HTML. */
-
 .frame {
-  border: 1px solid var(--ss-border);
-  border-radius: var(--ss-radius-lg);
+  max-width: 46rem;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--ss-border) 80%, transparent);
+  border-radius: 1.5rem;
   background: var(--ss-surface);
   box-shadow:
-    0 1px 2px rgb(4 40 45 / 0.08),
-    0 28px 56px -28px rgb(4 40 45 / 0.35);
-  overflow: hidden;
+    0 2px 4px rgb(8 20 48 / 0.06),
+    0 40px 80px -32px rgb(8 20 48 / 0.45);
 }
 
 .frameBar {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
   gap: var(--ss-space-3);
-  padding: var(--ss-space-3) var(--ss-space-4);
+  padding: var(--ss-space-3) var(--ss-space-5);
   border-bottom: 1px solid var(--ss-border);
-  background: var(--ss-surface-sunken);
   font-size: var(--ss-font-size-sm);
   font-weight: 500;
+}
+
+.frameDots {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.frameDots span {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--ss-border);
 }
 
 .frameMeta {
@@ -150,21 +265,26 @@
 
 .frameBody {
   display: grid;
-  gap: var(--ss-space-3);
-  padding: var(--ss-space-5) var(--ss-space-4);
+  gap: var(--ss-space-5);
+  padding: var(--ss-space-6) var(--ss-space-5);
+}
+
+.frameSum {
+  display: grid;
+  gap: var(--ss-space-2);
 }
 
 .frameLabel {
   margin: 0;
+  color: var(--ss-text-muted);
   font-weight: 500;
 }
 
 .frameTotal {
   margin: 0;
-  font-family: var(--ss-font-family-mono);
-  font-size: clamp(2rem, 4.2vw, 3rem);
-  font-weight: 500;
-  letter-spacing: -0.04em;
+  font-size: clamp(2.5rem, 5.6vw, 4rem);
+  font-weight: 300;
+  letter-spacing: -0.05em;
   line-height: 1;
 }
 
@@ -182,6 +302,10 @@
   gap: 0 var(--ss-space-3);
   padding-block: var(--ss-space-3);
   border-bottom: 1px solid var(--ss-border);
+}
+
+.frameParts li:last-child {
+  border-bottom: 0;
 }
 
 .framePart {
@@ -222,52 +346,31 @@
   font-weight: 600;
 }
 
-.frameApprove {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ss-space-3);
-  font-size: var(--ss-font-size-sm);
-  color: var(--ss-text-muted);
-}
-
 .frameButton {
   flex: none;
   padding: 0.5rem 0.875rem;
-  border-radius: var(--ss-radius-md);
+  border-radius: 999px;
   background: var(--ss-accent);
   color: var(--ss-on-accent);
   font-weight: 500;
 }
 
-/* Sections */
-
-.section {
-  padding-block: clamp(3.5rem, 9vw, 7rem);
-  border-top: 1px solid var(--ss-border);
-  scroll-margin-top: var(--ss-space-4);
-}
-
-.sectionHead {
-  display: grid;
-  gap: var(--ss-space-3);
-  max-width: 40rem;
-  margin-bottom: clamp(2rem, 5vw, 3.5rem);
-}
+/* Section heads: a small label, then the heading with its serif word. */
 
 .sectionTitle {
   margin: 0;
-  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+  font-size: clamp(2rem, 4.4vw, 3.75rem);
   font-weight: 400;
-  line-height: 1.1;
-  letter-spacing: -0.035em;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
   text-wrap: balance;
 }
 
 .sectionLead {
   margin: 0;
+  max-width: 38rem;
   color: var(--ss-text-muted);
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   line-height: 1.55;
 }
 
@@ -276,13 +379,15 @@
    right that changes as the section stays pinned (LandingMotion). */
 
 .how {
-  padding-block: clamp(3.5rem, 9vw, 6rem);
-  border-top: 1px solid var(--ss-border);
+  padding-block: clamp(5rem, 12vw, 8rem) clamp(4rem, 10vw, 7rem);
   scroll-margin-top: var(--ss-space-4);
 }
 
 .howHead {
-  margin-bottom: clamp(2rem, 5vw, 3rem);
+  display: grid;
+  gap: var(--ss-space-3);
+  max-width: 44rem;
+  margin-bottom: clamp(2.5rem, 6vw, 4rem);
 }
 
 .scrollCue {
@@ -292,7 +397,7 @@
 .steps {
   position: relative;
   display: grid;
-  gap: clamp(2.5rem, 7vw, 4rem);
+  gap: clamp(3rem, 8vw, 5rem);
 }
 
 .progress {
@@ -306,13 +411,10 @@
 
 .stepText {
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr);
-  gap: var(--ss-space-2) var(--ss-space-4);
-  align-items: baseline;
+  gap: var(--ss-space-2);
 }
 
 .stepText p {
-  grid-column: 2;
   margin: 0;
   max-width: 30rem;
   color: var(--ss-text-muted);
@@ -321,45 +423,71 @@
 }
 
 .stepNumber {
-  display: inline-grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 1px solid var(--ss-accent);
-  border-radius: var(--ss-radius-full);
-  background: var(--ss-accent);
-  color: var(--ss-on-accent);
+  color: var(--ss-accent);
   font-family: var(--ss-font-family-mono);
+  font-size: var(--ss-font-size-sm);
   font-weight: 500;
-  transition:
-    background-color var(--ss-motion-duration-base) var(--ss-motion-easing-standard),
-    color var(--ss-motion-duration-base) var(--ss-motion-easing-standard);
+  letter-spacing: 0.08em;
 }
 
 .stepTitle {
   margin: 0;
-  font-size: clamp(1.25rem, 2vw, 1.625rem);
+  font-size: clamp(1.375rem, 2.2vw, 1.75rem);
   font-weight: 500;
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
+  transition: color var(--ss-motion-duration-slow) var(--ss-motion-easing-standard);
 }
 
+/* Each picture is a frosted card on a blurred piece of sky, with small
+   corner marks around it, as in the references' feature rows. */
 .panel {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: center;
   min-width: 0;
+  min-height: 22rem;
+  padding: clamp(1.75rem, 5vw, 3.5rem) clamp(1rem, 4vw, 3rem);
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: #2b5fb8;
+}
+
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: -2rem;
+  z-index: -2;
+  background: url("/img/photo-f192662335-960.webp") 40% 30% / cover;
+  filter: blur(22px) saturate(1.15);
+}
+
+.panel::after {
+  --mark: linear-gradient(#fff, #fff);
+  content: "";
+  position: absolute;
+  inset: var(--ss-space-4);
+  z-index: -1;
+  background:
+    var(--mark) top left / 0.5rem 0.5rem no-repeat,
+    var(--mark) top right / 0.5rem 0.5rem no-repeat,
+    var(--mark) bottom left / 0.5rem 0.5rem no-repeat,
+    var(--mark) bottom right / 0.5rem 0.5rem no-repeat;
+  opacity: 0.85;
 }
 
 .panelCard,
 .source {
-  border: 1px solid var(--ss-border);
-  border-radius: var(--ss-radius-lg);
-  background: var(--ss-surface);
-  box-shadow:
-    0 1px 2px rgb(4 40 45 / 0.06),
-    0 20px 40px -24px rgb(4 40 45 / 0.3);
+  border: 1px solid color-mix(in oklab, var(--ss-border) 70%, transparent);
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--ss-surface) 94%, transparent);
+  box-shadow: 0 24px 48px -24px rgb(8 20 48 / 0.5);
+  backdrop-filter: blur(12px);
 }
 
 .panelCard {
-  padding: var(--ss-space-4);
+  padding: var(--ss-space-5);
 }
 
 .sources {
@@ -461,10 +589,9 @@
 }
 
 .compareTotal strong {
-  font-family: var(--ss-font-family-mono);
-  font-size: 1.375rem;
-  font-weight: 500;
-  letter-spacing: -0.03em;
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: -0.04em;
 }
 
 .check {
@@ -515,117 +642,132 @@
 .ghostButton {
   padding: 0.5rem 0.875rem;
   border: 1px solid var(--ss-border-strong);
-  border-radius: var(--ss-radius-md);
+  border-radius: 999px;
   font-weight: 500;
 }
 
+/* The figures: a dark band, three numbers set large and light, divided by
+   hairlines, as in the references' stat rows. */
+
 .proof {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.proof th,
-.proof td {
-  padding-block: var(--ss-space-4);
-  border-top: 1px solid var(--ss-border);
-  text-align: left;
-  vertical-align: baseline;
-}
-
-.proof tr:last-child th,
-.proof tr:last-child td {
-  border-bottom: 1px solid var(--ss-border);
-}
-
-.proof th {
-  font-weight: 400;
-  color: var(--ss-text-muted);
-}
-
-.proof td {
-  font-family: var(--ss-font-family-mono);
-  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
-  letter-spacing: -0.04em;
-  text-align: right;
-}
-
-/* The dark band */
-
-.band {
-  padding-block: clamp(4rem, 10vw, 7.5rem);
+  padding-block: clamp(5rem, 12vw, 8rem);
   background: var(--band-bg);
   color: var(--band-text);
+  scroll-margin-top: var(--ss-space-4);
 }
 
-.band > .wrap {
+.proof .kicker,
+.proof .sectionLead {
+  color: var(--band-muted);
+}
+
+.proofHead {
   display: grid;
-  gap: var(--ss-space-5);
-  justify-items: start;
-}
-
-.band > .closeWrap {
   justify-items: center;
+  gap: var(--ss-space-4);
+  max-width: 46rem;
+  margin: 0 auto clamp(3rem, 8vw, 5rem);
   text-align: center;
 }
 
-.closeWrap .ctaRow {
-  justify-content: center;
-}
-
-.bandTitle {
+.stats {
+  display: grid;
   margin: 0;
-  max-width: 20ch;
-  font-size: clamp(2rem, 5vw, 4rem);
-  font-weight: 400;
-  line-height: 1.1;
-  letter-spacing: -0.035em;
+  padding: 0;
+  list-style: none;
 }
 
-.proofValue {
-  display: block;
+.stat {
+  display: grid;
+  gap: var(--ss-space-2);
+  padding-block: var(--ss-space-5);
+  border-top: 1px solid color-mix(in oklab, var(--band-text) 18%, transparent);
+}
+
+.statValue {
+  font-size: clamp(3.5rem, 8vw, 6.5rem);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.06em;
   font-variant-numeric: tabular-nums;
 }
 
-/* The bar is the number drawn: its length is the percentage. */
-.proofBar {
-  display: block;
-  height: 0.5rem;
-  margin-top: var(--ss-space-2);
-  border-radius: var(--ss-radius-full);
-  background: linear-gradient(to right, var(--ss-accent) var(--v), var(--ss-surface-sunken) var(--v));
+.statLabel {
+  color: var(--band-muted);
+  font-size: 1.0625rem;
 }
 
-.bandText {
+/* The close: a photograph opens out to the edges and a white card sits on it. */
+
+.close {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 36rem;
+  padding: clamp(4rem, 10vw, 7rem) var(--page-pad);
+}
+
+.closeMedia {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.closeMedia img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.closeCard {
+  display: grid;
+  justify-items: center;
+  gap: var(--ss-space-4);
+  width: min(36rem, 100%);
+  padding: clamp(2rem, 6vw, 3.5rem);
+  border-radius: 1.75rem;
+  background: var(--ss-surface);
+  box-shadow: 0 40px 80px -32px rgb(8 20 48 / 0.5);
+  text-align: center;
+}
+
+.closeTitle {
   margin: 0;
-  max-width: 38rem;
-  color: var(--band-muted);
-  font-size: 1.125rem;
+  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.closeText {
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: 1.0625rem;
   line-height: 1.55;
 }
 
-.cta.bandCta {
-  background: var(--band-text);
-  color: var(--band-bg);
-}
-
-.cta.bandCta:hover {
-  background: color-mix(in oklab, var(--band-text) 88%, var(--band-bg));
-}
-
-.band :focus-visible {
-  outline-color: var(--band-text);
-}
+/* Footer: one line, the photo credits, then the name set huge and faint. */
 
 .footer {
-  padding-block: var(--ss-space-5);
+  overflow: hidden;
+  padding-top: var(--ss-space-6);
   color: var(--ss-text-muted);
   font-size: var(--ss-font-size-sm);
 }
 
-.footer > .wrap {
+.footRow {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ss-space-2) var(--ss-space-5);
+}
+
+.footBrand {
+  color: var(--ss-text);
+  font-weight: 600;
 }
 
 .footer a {
@@ -636,51 +778,80 @@
   color: var(--ss-text);
 }
 
+.credits {
+  margin-block: var(--ss-space-4) 0;
+  font-size: var(--ss-font-size-xs);
+}
+
+.credits a {
+  min-height: 0;
+  margin: 0;
+  color: inherit;
+}
+
+.wordmark::before {
+  content: attr(data-word);
+}
+
+.wordmark {
+  margin: var(--ss-space-5) 0 -0.18em;
+  color: color-mix(in oklab, var(--ss-text) 8%, var(--ss-bg));
+  font-size: clamp(5rem, 23vw, 22rem);
+  font-weight: 600;
+  line-height: 0.85;
+  letter-spacing: -0.07em;
+  text-align: center;
+  white-space: nowrap;
+  user-select: none;
+}
+
 /* Phone: the main action spans the screen. */
 @media (max-width: 40rem) {
-  .ctaRow .cta {
+  .hero .ctaRow > * {
     width: 100%;
+  }
+
+  .frameBar {
+    grid-template-columns: auto 1fr;
+  }
+
+  .frameMeta {
+    display: none;
   }
 }
 
-/* Desktop: one idea per screen. The hero fills the first screen under the
-   bar, each section after it fills one more; splits share one line on a
-   12-column grid (the right column starts at column 8). */
+/* Tablet and up: the figures share one row, split by hairlines. */
+@media (min-width: 48rem) {
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .stat {
+    padding: 0 var(--ss-space-6);
+    border-top: 0;
+    border-left: 1px solid color-mix(in oklab, var(--band-text) 18%, transparent);
+  }
+
+  .stat:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* Desktop: one idea per screen. */
 @media (min-width: 64rem) {
-  .hero,
-  .section,
-  .band {
-    display: grid;
-    align-content: center;
-    box-sizing: border-box;
-  }
-
   .hero {
-    min-height: calc(100svh - 4.5rem);
-  }
-
-  .section,
-  .band {
     min-height: 100svh;
   }
 
-  .hero > .wrap,
-  .proofWrap {
+  .proof {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: 1.5rem;
-    align-items: start;
+    align-content: center;
+    min-height: 100svh;
   }
 
-  .hero > .wrap > :first-child,
-  .proofWrap > :first-child {
-    grid-column: 1 / 8;
-    padding-right: clamp(1rem, 3vw, 3rem);
-  }
-
-  .hero > .wrap > :last-child,
-  .proofWrap > :last-child {
-    grid-column: 8 / 13;
+  .close {
+    min-height: 100svh;
   }
 
   /* Without motion: one row per step, words left, picture right. */
@@ -688,6 +859,10 @@
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
     column-gap: clamp(2rem, 6vw, 6rem);
     align-items: center;
+  }
+
+  .panel {
+    min-height: 28rem;
   }
 
   /* With motion: the section is pinned and the three pictures share one
@@ -732,11 +907,15 @@
     padding-block: var(--ss-space-7);
   }
 
+  html[data-motion="on"] .howHead {
+    margin-bottom: var(--ss-space-6);
+  }
+
   html[data-motion="on"] .steps {
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
     grid-template-rows: repeat(3, auto);
     column-gap: clamp(2rem, 6vw, 6rem);
-    row-gap: var(--ss-space-3);
+    row-gap: var(--ss-space-2);
     align-items: center;
   }
 
@@ -749,7 +928,7 @@
     margin-left: var(--ss-space-5);
     padding: var(--ss-space-4) var(--ss-space-5);
     border: 1px solid transparent;
-    border-radius: var(--ss-radius-lg);
+    border-radius: 1.25rem;
     transition:
       background-color var(--ss-motion-duration-slow) var(--ss-motion-easing-standard),
       border-color var(--ss-motion-duration-slow) var(--ss-motion-easing-standard),
@@ -760,7 +939,7 @@
   html[data-motion="on"] .step[data-active] .stepText {
     border-color: var(--ss-border);
     background: var(--ss-surface);
-    box-shadow: 0 16px 32px -24px rgb(0 0 0 / 0.35);
+    box-shadow: 0 20px 40px -28px rgb(8 20 48 / 0.4);
   }
 
   html[data-motion="on"] .step:not([data-active]) .stepTitle {
@@ -788,12 +967,6 @@
     visibility: hidden;
   }
 
-  /* Steps not on show keep their words readable; only the number empties. */
-  html[data-motion="on"] .step:not([data-active]) .stepNumber {
-    background: transparent;
-    color: var(--ss-accent);
-  }
-
   html[data-motion="on"] .progress {
     position: absolute;
     inset: 0 auto 0 0;
@@ -813,19 +986,17 @@
     transform-origin: top;
   }
 
-  .proofWrap .sectionHead {
-    margin-bottom: 0;
-  }
-
-  .footer > .wrap {
+  .footRow {
     justify-content: space-between;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cta,
+  .ctaGhost,
+  .cta::after,
   .source,
-  .stepNumber {
+  .stepTitle {
     transition: none;
   }
 }

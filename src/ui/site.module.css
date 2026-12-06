@@ -119,3 +119,41 @@
   outline-offset: 2px;
   border-radius: var(--ss-radius-sm);
 }
+
+/* The landing's bar: it floats over the photograph as a frosted pill and
+   scrolls away with the first screen. */
+.overlay {
+  position: absolute;
+  inset: var(--ss-space-3) 0 auto;
+  z-index: 10;
+  height: auto;
+  border: 0;
+  background: none;
+}
+
+.overlay .bar {
+  height: auto;
+  padding: var(--ss-space-1) var(--ss-space-2) var(--ss-space-1) var(--ss-space-4);
+  border: 1px solid color-mix(in oklab, var(--ss-border) 70%, transparent);
+  border-radius: 1.25rem;
+  background: color-mix(in oklab, var(--ss-bg) 80%, transparent);
+  box-shadow: 0 12px 32px -20px rgb(8 20 48 / 0.45);
+  backdrop-filter: blur(16px) saturate(1.4);
+}
+
+@media (min-width: 52rem) {
+  .overlay {
+    height: auto;
+  }
+
+  .overlay .bar {
+    width: min(52rem, 100% - 2 * var(--page-pad, 1.25rem));
+    height: 3.5rem;
+    padding-block: 0;
+    border-radius: 999px;
+  }
+
+  .overlay .nav {
+    justify-content: center;
+  }
+}
